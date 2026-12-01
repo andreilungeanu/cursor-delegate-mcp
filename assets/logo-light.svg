@@ -1,12 +1,13 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <!-- Docked cube on cream: dark grey terminal, coral faceted cube -->
+  <!-- Docked split ring on cream: dark grey terminal, coral ring and slash -->
   <rect width="1024" height="1024" rx="224" fill="#F4EFE4"/>
   <rect x="190" y="390" width="644" height="440" rx="64" fill="none" stroke="#41434C" stroke-width="44"/>
   <path d="M320 540 L400 605 L320 670" fill="none" stroke="#41434C" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
   <line x1="452" y1="670" x2="562" y2="670" stroke="#41434C" stroke-width="40" stroke-linecap="round"/>
-  <g stroke="#F4EFE4" stroke-width="24" stroke-linejoin="round">
-    <polygon points="512,120 668,210 512,300 356,210" fill="#FF8E7E"/>
-    <polygon points="356,210 512,300 512,480 356,390" fill="#FF6B6B"/>
-    <polygon points="512,300 668,210 668,390 512,480" fill="#E14F4A"/>
+  <circle cx="512" cy="258" r="185" fill="#F4EFE4"/>
+  <g fill="none" stroke-width="62">
+    <path d="M560 135 A132 132 0 0 0 410.6 342.5" stroke="#FF8E7E"/>
+    <path d="M427.5 359.4 A132 132 0 0 0 635 210" stroke="#E14F4A"/>
+    <line x1="488.7" y1="281.3" x2="656.7" y2="113.3" stroke="#FF6B6B"/>
   </g>
 </svg>
