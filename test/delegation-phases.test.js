@@ -1,9 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import net from "node:net";
 import path from "node:path";
 import process from "node:process";
-import readline from "node:readline";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -14,6 +12,7 @@ import { isChildAlive } from "../src/proc.js";
 import { runDelegate } from "../src/delegate.js";
 import { buildServer } from "../src/server.js";
 import { createTaskStore, runAsTask } from "../src/tasks.js";
+import { ScriptedAgent as Agent } from "./fixtures/scripted-control.mjs";
 import { mkdtemp } from "./fixtures/temp-dir.mjs";
 
 const AGENT = fileURLToPath(new URL("./fixtures/scripted-agent.js", import.meta.url));
@@ -75,39 +74,6 @@ function readResult(res) {
   const text = res.content?.[0]?.text ?? "";
   if (res.isError) return { error: text, reason: /^delegate failed \[([^\]]+)\]/.exec(text)?.[1] };
   return { out: JSON.parse(text) };
-}
-
-// The test's end of scripted-agent.js: every frame the bridge sent, in order, and a way back.
-class Agent {
-  static async listen() {
-    const agent = new Agent();
-    await new Promise((resolve) => agent.server.listen(0, "127.0.0.1", () => resolve(undefined)));
-    return agent;
-  }
-  constructor() {
-    this.received = [];
-    this.alive = false;
-    this.onFrame = (_frame) => {};
-    this.gone = new Promise((resolve) => { this._gone = resolve; });
-    this.server = net.createServer({ noDelay: true }, (socket) => {
-      this.socket = socket;
-      this.alive = true;
-      socket.on("error", () => {});
-      socket.on("close", () => { this.alive = false; this.server.close(); this._gone(); });
-      // readline re-emits the socket's error, a reset when the bridge kills the agent.
-      readline.createInterface({ input: socket }).on("error", () => {}).on("line", (line) => {
-        const frame = JSON.parse(line);
-        this.received.push(frame);
-        this.onFrame(frame);
-      });
-    });
-  }
-  get port() { return /** @type {net.AddressInfo} */ (this.server.address()).port; }
-  send(command) { if (this.alive) this.socket.write(JSON.stringify(command) + "\n"); }
-  reply(frame, result) { this.send({ jsonrpc: "2.0", id: frame.id, result }); }
-  fail(frame, code, text) { this.send({ jsonrpc: "2.0", id: frame.id, error: { code, message: text } }); }
-  update(sessionId, update) { this.send({ jsonrpc: "2.0", method: "session/update", params: { sessionId, update } }); }
-  exit(code) { this.send({ exit: code }); }
 }
 
 // A real AcpClient on scripted-agent.js, with a slow stop. Each stop first writes a marker down the
