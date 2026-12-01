@@ -38,8 +38,11 @@ export function resolveAcpSpawn() {
   const win32 = process.platform === "win32";
   const env = win32 ? agentEnv() : { ...process.env };
   // Grok Build's guide: an agent run from the managed install updates itself in the background
-  // unless this is set. The user's own value stands.
-  if (!Object.keys(env).some((key) => key.toUpperCase() === "GROK_DISABLE_AUTOUPDATER")) env.GROK_DISABLE_AUTOUPDATER = "1";
+  // unless the first is set, and the second keeps a run out of the user's cross-session memory.
+  // The user's own value stands for either.
+  for (const [name, value] of [["GROK_DISABLE_AUTOUPDATER", "1"], ["GROK_MEMORY", "0"]]) {
+    if (!Object.keys(env).some((key) => key.toUpperCase() === name)) env[name] = value;
+  }
   const named = process.env.ACP_AGENT_COMMAND;
   // With no grok on PATH, cursor-agent is a Cursor CLI that has not switched to Grok Build.
   const grok = !named && commandExists("grok", env);

@@ -136,6 +136,17 @@ test("resolveAcpSpawn turns the agent's self-update off unless the environment a
   assert.equal(got("0"), "0");
 });
 
+test("resolveAcpSpawn keeps the agent's cross-session memory off unless the environment already sets the switch", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const got = (value) => withAgentEnv({ GROK_MEMORY: value }, () => {
+    const { options } = resolveAcpSpawn();
+    const out = spawnSync(process.execPath, ["-e", "console.log(process.env.GROK_MEMORY)"], { ...options, shell: false, encoding: "utf8" });
+    return out.stdout.trim();
+  });
+  assert.equal(got(undefined), "0");
+  assert.equal(got("1"), "1");
+});
+
 // Real spawn with the resolved options: the child reports the environment it actually got.
 test("resolveAcpSpawn drops MSYSTEM and SHELL from the agent's environment on win32", { skip: process.platform !== "win32" }, async () => {
   const { spawnSync } = await import("node:child_process");
