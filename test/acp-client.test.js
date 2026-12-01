@@ -65,14 +65,14 @@ test("client initializes, opens a session, prompts and emits updates", async () 
   const s = await client.newSession(process.cwd());
   assert.equal(s.sessionId, "sess-1");
   await client.setModel(s.sessionId, "composer-2.5");
-  await client.setConfigOption(s.sessionId, "fast", false);
+  await client.setConfigOption(s.sessionId, "thinking", false);
   await client.setMode(s.sessionId, "agent");
   const res = await client.prompt(s.sessionId, [{ type: "text", text: "do it" }]);
   assert.equal(res.stopReason, "end_turn");
   assert.equal(updates.at(-1).update.sessionUpdate, "agent_message_chunk");
-  // boolean fast is stringified at the ACP boundary
-  const fastFrame = client.peer.getLog().find((e) => e.dir === "out" && e.line.includes("set_config_option"));
-  assert.equal(JSON.parse(fastFrame.line).params.value, "false");
+  // ACP takes a string value, so a boolean is stringified at the boundary.
+  const configFrame = client.peer.getLog().find((e) => e.dir === "out" && e.line.includes("set_config_option"));
+  assert.equal(JSON.parse(configFrame.line).params.value, "false");
   client.stop();
 });
 

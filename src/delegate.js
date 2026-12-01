@@ -10,14 +10,14 @@ import { DEFAULT_HARD_CAP_MS, SessionSupervisor } from "./session-supervisor.js"
 import { normalizeAgentReportedFiles } from "./agent-reported-files.js";
 import { makeTurnState } from "./turn-state.js";
 import { makeError } from "./errors.js";
-import { PLAN_PRIORITIES, PLAN_STATUSES, TODO_STATUSES } from "./acp-enums.js";
-import { effortSettings, optionsFrom, resolveEffort, unsupportedWarning } from "./model-options.js";
+import { PLAN_PRIORITIES, PLAN_STATUSES } from "./acp-enums.js";
+import { effortSettings, isThoughtLevel, optionsFrom, resolveEffort } from "./model-options.js";
 import { transcriptFrames } from "./jsonrpc.js";
 
 export const DEFAULT_MODEL = "composer-2.5";
-// The one advertised id the agent resolves to a different model ("Auto"), so it is the one id
-// whose served model has to be read back off a config reply for effectiveModel.
-const ROUTED_MODEL = "default";
+const EFFORT_SETTING = "reasoning_effort";
+// One token, so a caller's value cannot add a setting of its own to a model id.
+const SETTING_VALUE = /^[\w.-]+$/;
 export const DEFAULT_HANDSHAKE_MS = 60000;
 const DEFAULT_HEARTBEAT_MS = 30000;
 
@@ -185,9 +185,8 @@ function assertKnownModel(client, model) {
 }
 
 // Options are not discoverable up front (session/new reports only the default model's; set_model
-// returns nothing), so probe and read the rejection. Measured -32602s: "Unknown [model] config
+// returns no list), so probe and read the rejection. Measured -32602s: "Unknown [model] config
 // option: X" (Cursor CLI with, Grok Build without) is no such knob; "Invalid value for X: Y" propagates.
-// res echoes the current model's configOptions, the only place the served model id appears.
 async function applyConfig(client, sessionId, configId, value) {
   try {
     const res = await client.setConfigOption(sessionId, configId, value);
@@ -198,39 +197,45 @@ async function applyConfig(client, sessionId, configId, value) {
   }
 }
 
-// session/new and session/load report the values the session opens with, so a set that would
-// change nothing can be skipped.
-function configOptionValue(configOptions, id) {
-  const opt = (Array.isArray(configOptions) ? configOptions : []).find((o) => o?.id === id);
-  return typeof opt?.currentValue === "string" ? opt.currentValue : undefined;
+// With no model named: the default where the account offers it, else the model the session
+// opened on, so an account whose list lacks the default still runs.
+function chooseModel(client, model) {
+  if (model !== undefined && /[[\]]/.test(model)) {
+    throw makeError("unknown-model", `Unknown model ${JSON.stringify(model)}: pass the bare id, and its settings as effort, fast and context.`);
+  }
+  if (model !== undefined) {
+    assertKnownModel(client, model);
+    return model;
+  }
+  const ids = (client?.sessionModels?.availableModels ?? []).map((m) => m?.modelId);
+  const current = client?.sessionModels?.currentModelId;
+  return ids.length && !ids.includes(DEFAULT_MODEL) && typeof current === "string" && current ? current : DEFAULT_MODEL;
 }
 
-// Undefined when the model rejected every option sent; effectiveModel then stays off.
-function servedModelFrom(res) {
-  const opts = optionsFrom(res);
-  if (opts === undefined) return undefined;
-  const m = opts.find((o) => o?.id === "model");
-  return typeof m?.currentValue === "string" ? m.currentValue : undefined;
+// The id the agent lists for a mode: Grok Build names agent mode `default`.
+function modeIdFor(client, mode) {
+  const ids = (client?.sessionModes?.availableModes ?? []).map((m) => m?.id);
+  return mode === "agent" && !ids.includes("agent") && ids.includes("default") ? "default" : mode;
 }
 
-// Sent only as an exact value of an effort option the selected model advertised, so a bad token
-// never reaches a billed prompt. Missing capability data is not reported as a caller mistake.
-async function applyEffort(client, sessionId, model, value, modelOptions) {
+const USAGE_FIELDS = ["inputTokens", "outputTokens", "totalTokens", "cachedReadTokens", "cacheCreationTokens", "reasoningTokens"];
+
+// The turn's token counts from the prompt reply's _meta.usage; undefined when none is a number.
+function usageFrom(res) {
+  const usage = res?._meta?.usage;
+  const counts = USAGE_FIELDS.filter((k) => Number.isFinite(usage?.[k])).map((k) => [k, usage[k]]);
+  return counts.length ? Object.fromEntries(counts) : undefined;
+}
+
+// For a model that lists an effort option: only an exact value it advertised passes, so a bad
+// token never reaches a billed prompt. Missing capability data is not reported as a caller mistake.
+function checkEffort(model, value, modelOptions) {
   const resolved = resolveEffort(modelOptions, value);
   if (resolved.status === "unavailable") {
     throw makeError(
       "effort-options-unavailable",
       `Cannot validate effort ${JSON.stringify(value)} for ${JSON.stringify(model)}:`
         + " the selected model did not report a usable effort option list."
-    );
-  }
-  if (resolved.status === "unrecognized") {
-    throw makeError(
-      "invalid-effort",
-      `Model ${JSON.stringify(model)} advertised no option the bridge recognizes as effort.`
-        + ` Advertised: ${JSON.stringify(resolved.advertised)}.`
-        + ` If none of these is an effort setting, omit effort; do not send ${JSON.stringify("none")}.`
-        + " If one is, the bridge failed to recognize it — report that rather than retrying."
     );
   }
   if (resolved.status === "invalid") {
@@ -240,22 +245,71 @@ async function applyEffort(client, sessionId, model, value, modelOptions) {
         + ` Accepted: ${JSON.stringify(resolved.accepted)}.`
     );
   }
+  return resolved;
+}
 
+async function applyEffort(client, sessionId, model, resolved) {
   const r = await applyConfig(client, sessionId, resolved.id, resolved.value);
   if (r.unsupported) {
     throw makeError(
       "effort-options-unavailable",
-      `Cannot apply effort ${JSON.stringify(value)} for ${JSON.stringify(model)}:`
+      `Cannot apply effort ${JSON.stringify(resolved.value)} for ${JSON.stringify(model)}:`
         + ` the selected model advertised option ${JSON.stringify(resolved.id)} but rejected it.`
     );
   }
   return r.res;
 }
 
+// Selects a model id through the model option, whose reply lists the model's options where
+// set_model's does not (measured). An agent without that option, or without the method (-32601),
+// gets set_model, and no list.
+async function setModelId(client, sessionId, id) {
+  try {
+    const r = await applyConfig(client, sessionId, "model", id);
+    if (!r.unsupported) return optionsFrom(r.res);
+  } catch (err) {
+    if (err?.code !== -32601) throw err;
+  }
+  await client.setModel(sessionId, id);
+  return undefined;
+}
+
+// Grok Build takes a model's settings in its id, model[setting=value,...]. A refusal names one
+// setting (measured: "model 'composer-2.5' has no setting 'reasoning_effort'"); one that quotes
+// the whole id is taken as an agent with no settings in a model id, and the plain model runs.
+async function selectModel(client, sessionId, model, settings, selected) {
+  const refused = [];
+  let rest = settings;
+  while (rest.length) {
+    const id = `${model}[${rest.map((s) => `${s.name}=${s.value}`).join(",")}]`;
+    try {
+      return { applied: rest, refused, sent: true, options: await setModelId(client, sessionId, id) };
+    } catch (err) {
+      if (err?.code !== -32602) throw err;
+      const detail = String(err.message).replace(/^Invalid params:\s*/, "");
+      const name = /setting '([^']+)'/.exec(detail)?.[1];
+      const dropped = name !== undefined ? rest.filter((s) => s.name === name) : detail.includes(id) ? rest : [];
+      if (!dropped.length) throw err;
+      const effort = dropped.find((s) => s.name === EFFORT_SETTING);
+      if (effort && name === undefined) {
+        throw makeError("effort-options-unavailable", `Cannot apply effort ${JSON.stringify(effort.value)} for ${JSON.stringify(model)}: the model lists no effort option and the agent refused it in the model id: ${detail}`);
+      }
+      if (effort) {
+        throw makeError("invalid-effort", `Effort ${JSON.stringify(effort.value)} is not on offer for ${JSON.stringify(model)}: ${detail}. Omit effort or pass a value the account offers.`);
+      }
+      // Only a setting the caller asked for is worth a warning.
+      refused.push(...dropped.filter((s) => s.asked).map((s) => `${s.arg} ${s.value} was not applied: ${detail}`));
+      rest = rest.filter((s) => !dropped.includes(s));
+    }
+  }
+  if (selected) return { applied: [], refused, sent: false };
+  return { applied: [], refused, sent: true, options: await setModelId(client, sessionId, model) };
+}
+
 /**
  * @param {{
  *   spec?: string, mode?: string, resumeSessionId?: string, workspace?: string,
- *   model?: string, fast?: boolean, effort?: string, context?: string,
+ *   model?: string, effort?: string, fast?: boolean, context?: string,
  *   contextFiles?: string[], clientFactory?: (opts: any) => any,
  *   handshakeMs?: number, hardCapMs?: number, timeoutMs?: number,
  *   onSessionReady?: (sessionId: string, client: any) => void,
@@ -267,7 +321,7 @@ async function applyEffort(client, sessionId, model, value, modelOptions) {
  */
 export async function runDelegate({
   spec, mode = "agent", resumeSessionId, workspace,
-  model = DEFAULT_MODEL, fast = false, effort, context, contextFiles, clientFactory,
+  model, effort, fast = false, context, contextFiles, clientFactory,
   handshakeMs, hardCapMs, timeoutMs,
   onSessionReady, onPromptSent, onTurnEnd, onProgress, progressThrottleMs = 2000,
   heartbeatMs = DEFAULT_HEARTBEAT_MS,
@@ -287,40 +341,23 @@ export async function runDelegate({
   const shakeMs = handshakeMs ?? envMs("CURSOR_DELEGATE_HANDSHAKE_MS", DEFAULT_HANDSHAKE_MS);
   const state = makeTurnState({ onProgress, progressThrottleMs });
 
-  // ACP requires string plan content and bounds priority and status. An entry without text is
-  // dropped and a value outside the bounds removed, so the result keeps its shape.
-  const sanitizePlan = () => {
-    const entries = state.planEntries.filter((raw) => typeof raw?.content === "string").map((raw) => {
-      const entry = { ...raw };
-      if (!PLAN_PRIORITIES.includes(entry.priority)) delete entry.priority;
-      if (!PLAN_STATUSES.includes(entry.status)) delete entry.status;
-      return entry;
-    });
-    const plan = { entries };
-    if (typeof state.planOverview === "string") plan.overview = state.planOverview;
-    if (typeof state.planDetail === "string") plan.detail = state.planDetail;
-    return plan;
-  };
-
+  // ACP bounds priority and status. An entry without text is dropped and a value outside the
+  // bounds removed, so the result keeps its shape.
   const sanitizeTodos = () => {
-    const entries = [...state.todos.values()]
-      .filter((raw) => typeof raw?.content === "string")
-      .map((raw) => ({ id: String(raw.id), content: raw.content, ...(TODO_STATUSES.includes(raw.status) ? { status: raw.status } : {}) }));
-    const count = (s) => entries.filter((e) => e.status === s).length;
+    const todos = state.planEntries.filter((raw) => typeof raw?.content === "string").map((raw) => ({
+      content: raw.content,
+      ...(PLAN_PRIORITIES.includes(raw.priority) ? { priority: raw.priority } : {}),
+      ...(PLAN_STATUSES.includes(raw.status) ? { status: raw.status } : {}),
+    }));
+    const count = (status) => todos.filter((t) => t.status === status).length;
     return {
-      todos: entries,
-      todoProgress: {
-        total: entries.length,
-        completed: count("completed"),
-        inProgress: count("in_progress"),
-        pending: count("pending"),
-        cancelled: count("cancelled"),
-      },
+      todos,
+      todoProgress: { total: todos.length, completed: count("completed"), inProgress: count("in_progress"), pending: count("pending") },
     };
   };
 
   const make = clientFactory || ((opts) => new AcpClient(opts));
-  const client = make({ mode, onCreatePlan: state.recordCreatePlan, onTodos: state.recordTodos, onPlanHandoff: state.recordPlanHandoff });
+  const client = make({ onPlanHandoff: state.recordPlanHandoff });
   const supervisor = new SessionSupervisor(client, { handshakeMs: shakeMs, hardCapMs: capMs });
   const onAbort = () => supervisor.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
@@ -370,9 +407,9 @@ export async function runDelegate({
         frameWarnings.push(
           `plan entries dropped: ACP requires an array, got ${up.entries === null ? "null" : typeof up.entries}`
         );
-        state.planEntries = [];
+        state.recordPlan([]);
       } else {
-        state.planEntries = up.entries || [];
+        state.recordPlan(up.entries || []);
       }
     }
     // The agent's turn title ("File Creator"): a live label and timeout forensics. Kept out of the
@@ -428,9 +465,9 @@ export async function runDelegate({
   const resumeNote = () => (resumeError
     ? `resuming ${resumeSessionId} had already failed (${resumeError}), so this ran as a fresh session and none of that earlier work was in context.`
     : undefined);
-  const unsupportedOptions = [];
-  let servedModel;
   let effectiveEffort;
+  let chosenModel = model ?? DEFAULT_MODEL;
+  const settingWarnings = [];
   const contextWarnings = [];
   // Set before the teardown in finally, which notes an unconfirmed stop on whichever is going out.
   /** @type {any} */
@@ -446,52 +483,48 @@ export async function runDelegate({
       resumeError = sess.resumeError;
       supervisor.setSessionId(sessionId);
       onSessionReady?.(sessionId, client);
-      assertKnownModel(client, model);
-      // A session serves the model it reports opening on, so a matching id needs no set_model
-      // (measured). Cursor carries the selection across sessions, which makes this the usual case.
-      const openedOnModel = client.sessionModels?.currentModelId === model;
-      if (!openedOnModel) await client.setModel(sessionId, model);
-      // The selected model's options as last reported, for effectiveEffort: dropped after a model
-      // switch, replaced by each accepted set's reply (which may carry none), kept through a refused one.
-      let observedOptions = openedOnModel ? client.configOptions : undefined;
-      // fast is always sent as meant, never probed. Cursor persists the tier per model (measured),
-      // so the opening value counts only when the session opened on this model. Skip the set only
-      // when it did and the value matches, and send anyway when the reply is needed: effort needs
-      // its option list, a routed id the served model. An absent value counts as a mismatch. effort
-      // and context go only when named; the last reply seen wins.
-      const openedFast = configOptionValue(client.configOptions, "fast");
-      let modelOptions;
-      if (!openedOnModel || openedFast !== String(fast) || effort !== undefined || model === ROUTED_MODEL) {
-        const fastResult = await applyConfig(client, sessionId, "fast", fast);
-        if (fastResult.unsupported && fast) unsupportedOptions.push({ arg: "fast" });
-        else servedModel = servedModelFrom(fastResult.res) ?? servedModel;
-        if (!fastResult.unsupported) observedOptions = optionsFrom(fastResult.res);
-        modelOptions = optionsFrom(fastResult.res);
-      }
-      // A model that refuses fast leaves no list. Re-asserting the model just set is inert, and
-      // its reply carries the full list — measured on claude-haiku-4-5, which refuses fast.
-      if (modelOptions === undefined && effort !== undefined) {
-        const reasserted = await applyConfig(client, sessionId, "model", model);
-        modelOptions = optionsFrom(reasserted.res);
-        if (!reasserted.unsupported) observedOptions = modelOptions;
-        servedModel = servedModelFrom(reasserted.res) ?? servedModel;
-      }
+      chosenModel = chooseModel(client, model);
+      // A session serves the model it reports opening on, so a matching id is already selected.
+      let selected = client.sessionModels?.currentModelId === chosenModel;
+      // The selected model's options as last reported, for effectiveEffort.
+      let observedOptions = selected ? client.configOptions : undefined;
+      // Effort goes through the option a model lists for it (Grok Build's guide); where it lists
+      // none, effort is a setting in the model id like fast and context.
+      const settings = [];
+      let listedEffort;
       if (effort !== undefined) {
-        const r = await applyEffort(client, sessionId, model, effort, modelOptions);
-        observedOptions = optionsFrom(r);
-        servedModel = servedModelFrom(r) ?? servedModel;
+        // Which of the two depends on the model's own list, known once it is selected.
+        if (!selected) {
+          observedOptions = await setModelId(client, sessionId, chosenModel);
+          selected = true;
+        }
+        if (Array.isArray(observedOptions) && observedOptions.some(isThoughtLevel)) listedEffort = checkEffort(chosenModel, effort, observedOptions);
+        else if (SETTING_VALUE.test(effort)) settings.push({ name: EFFORT_SETTING, value: effort, arg: "effort", asked: true });
+        else throw makeError("invalid-effort", `Invalid effort ${JSON.stringify(effort)} for ${JSON.stringify(chosenModel)}: not a level name.`);
       }
+      // Always sent: the guide has a model's bare name keep the session's tier, and fast=false pick the standard one.
+      settings.push({ name: "fast", value: String(fast), arg: "fast", asked: fast === true });
       if (context !== undefined) {
-        const r = await applyConfig(client, sessionId, "context", context);
-        if (r.unsupported) unsupportedOptions.push({ arg: "context" });
-        else {
-          observedOptions = optionsFrom(r.res);
-          servedModel = servedModelFrom(r.res) ?? servedModel;
+        if (SETTING_VALUE.test(context)) settings.push({ name: "context", value: context, arg: "context", asked: true });
+        else settingWarnings.push(`context ${context} was not applied: not a size label or a token count`);
+      }
+      const { applied, refused, sent, options } = await selectModel(client, sessionId, chosenModel, settings, selected);
+      settingWarnings.push(...refused);
+      if (sent) observedOptions = options;
+      // After the model id, which could otherwise undo it.
+      if (listedEffort) {
+        observedOptions = optionsFrom(await applyEffort(client, sessionId, chosenModel, listedEffort));
+        // The guide has a model without effort support drop the level; the reply then lists another.
+        const inForce = effortSettings(observedOptions)?.[listedEffort.id];
+        if (inForce !== undefined && inForce !== listedEffort.value) {
+          settingWarnings.push(`effort ${listedEffort.value} was not applied: the model reports ${inForce}`);
         }
       }
-      await client.setMode(sessionId, mode);
-      // What the agent reported, never the requested value standing in for an unconfirmed one.
-      effectiveEffort = effortSettings(observedOptions);
+      await client.setMode(sessionId, modeIdFor(client, mode));
+      // What the agent reported or accepted, never a requested value standing in for an unconfirmed one.
+      effectiveEffort = applied.some((s) => s.name === EFFORT_SETTING)
+        ? { [EFFORT_SETTING]: effort }
+        : effortSettings(observedOptions);
       // Everything a session/load replay may have written belongs to the previous turn.
       state.reset();
       supervisor.promptStarted();
@@ -518,8 +551,6 @@ export async function runDelegate({
       ? (state.sawToolCall ? "post-tool" : "tool-free-stream")
       : "none";
     const protocolWarnings = [];
-    // The mode alone decides this — no bridge-side comparison of prose against entries.
-    const dropPlan = mode === "plan" || mode === "ask";
     if (!finalMessageAvailable && state.discardedResult) {
       result = state.discardedResult;
       resultSource = "pre-tool-fallback";
@@ -550,28 +581,28 @@ export async function runDelegate({
     // its own warning).
     if (resultSource !== "post-tool" && resultSource !== "tool-free-stream") out.resultSource = resultSource;
     if (!!resumeSessionId && sessionId === resumeSessionId) out.resumed = true;
-    // Only when the agent served another model than asked ("default" routing, a cross-model resume).
-    if (servedModel !== undefined && servedModel !== model) out.effectiveModel = servedModel;
-    // Unlike effectiveModel, present whenever known: an omitted effort runs at whatever Cursor
-    // saved for the model, and this is the only place the caller can see what that was.
+    // Only when another model ran than the one asked for, or than the default when none was: the
+    // prompt reply names it, else the one selected.
+    const reported = res?._meta?.modelId;
+    const servedModel = typeof reported === "string" && reported ? reported : chosenModel;
+    if (servedModel !== (model ?? DEFAULT_MODEL)) out.effectiveModel = servedModel;
+    // Unlike effectiveModel, present whenever known: an omitted effort runs at whatever the agent
+    // has saved for the model, and this is the only place the caller can see what that was.
     if (effectiveEffort !== undefined) out.effectiveEffort = effectiveEffort;
     if (stopReason !== undefined) out.stopReason = stopReason;
+    const usage = usageFrom(res);
+    if (usage) out.usage = usage;
     if (resumeError) protocolWarnings.push(`resuming ${resumeSessionId} failed, started a fresh session: ${resumeError}`);
-    for (const u of unsupportedOptions) protocolWarnings.push(unsupportedWarning(model, u));
+    protocolWarnings.push(...settingWarnings);
     protocolWarnings.push(...contextWarnings);
     protocolWarnings.push(...frameWarnings);
-    if (state.planEntries.length > 0 || state.planOverview !== undefined || state.planDetail !== undefined) {
-      // In plan/ask the result is the plan in prose; entries would put the same steps in context
-      // twice, and the implementing resume reads the session, not this field. In agent mode the
-      // result is the implementation report, so the plan stays.
-      if (!dropPlan) out.plan = sanitizePlan();
-    }
     // Only when the agent tracked todos: an empty list would read as "nothing done". The list
-    // itself only while items remain; once all are done it restates the counts.
-    if (state.sawTodoFrame) {
-      const { todos: todoList, todoProgress } = sanitizeTodos();
+    // itself only while items remain; once all are done it restates the counts. Agent mode only:
+    // a host resumes on unfinished todos, and plan and ask leave every step of a plan unfinished.
+    const { todos, todoProgress } = sanitizeTodos();
+    if (mode === "agent" && todoProgress.total > 0) {
       out.todoProgress = todoProgress;
-      if (todoProgress.completed < todoProgress.total) out.todos = todoList;
+      if (todoProgress.completed < todoProgress.total) out.todos = todos;
     }
     if (protocolWarnings.length) out.protocolWarnings = protocolWarnings;
     return out;
@@ -602,8 +633,8 @@ export async function runDelegate({
       const age = fmtDuration(supervisor.msSinceActivity());
       notes.push(`\n\nLast ACP frame ${age} ago${state.lastToolLabel ? `; last tool call: ${state.lastToolLabel}` : ""}.`);
       if (state.sessionTitle) notes.push(` The agent titled this turn ${JSON.stringify(state.sessionTitle)}.`);
-      if (state.sawTodoFrame) {
-        const { todoProgress } = sanitizeTodos();
+      const { todoProgress } = sanitizeTodos();
+      if (mode === "agent" && todoProgress.total > 0) {
         const current = state.todoLabel();
         notes.push(` ${todoProgress.completed} of ${todoProgress.total} todos completed${current ? `; ${current}` : ""}.`);
       }

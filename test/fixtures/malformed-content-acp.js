@@ -14,9 +14,7 @@ rl.on("line", (line) => {
     return out({ jsonrpc: "2.0", id: m.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: true } } });
   }
   if (m.method === "session/new") {
-    return out({ jsonrpc: "2.0", id: m.id, result: { sessionId: "sess-bad", models: { currentModelId: "composer-2.5" }, configOptions: [
-      { id: "fast", currentValue: "false", options: [{ value: "false" }, { value: "true" }] },
-    ] } });
+    return out({ jsonrpc: "2.0", id: m.id, result: { sessionId: "sess-bad", models: { currentModelId: "composer-2.5" } } });
   }
   if (m.method === "session/set_config_option" || m.method === "session/set_mode" || m.method === "session/set_model") {
     return out({ jsonrpc: "2.0", id: m.id, result: {} });

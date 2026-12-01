@@ -26,8 +26,7 @@ export function allowedValues(opt) {
     .filter((v) => typeof v === "string");
 }
 
-// What a model offers besides the model and mode selectors, as doctor reports it and as an
-// unrecognized effort names it. Optional metadata appears only when the agent sent a string.
+// What a model offers besides the model and mode selectors, as doctor reports it. Optional metadata appears only when the agent sent a string.
 export function describeOptions(options) {
   return (Array.isArray(options) ? options : [])
     .filter((o) => typeof o?.id === "string" && !SELECTOR_IDS.has(o.id))
@@ -53,14 +52,11 @@ export function effortSettings(options) {
 }
 
 // Only values the model advertised, as exact tokens, with no aliases or ranking table. No list, or
-// no usable id or values, is unavailable. Nothing classified as effort is unrecognized, not proof
-// there is none (categories are optional, ids get renamed), so the caller is shown the list.
+// no effort option with a usable id and values, is unavailable.
 export function resolveEffort(options, value) {
   if (!Array.isArray(options) || options.length === 0) return { status: "unavailable" };
 
   const candidates = options.filter(isThoughtLevel);
-  if (candidates.length === 0) return { status: "unrecognized", advertised: describeOptions(options) };
-
   const usable = candidates.filter((o) => typeof o?.id === "string");
   const accepted = [...new Set(usable.flatMap(allowedValues))];
   if (usable.length === 0 || accepted.length === 0) return { status: "unavailable" };
@@ -68,10 +64,4 @@ export function resolveEffort(options, value) {
   const pick = usable.find((o) => allowedValues(o).includes(value));
   if (pick === undefined) return { status: "invalid", accepted };
   return { status: "matched", id: pick.id, value };
-}
-
-// Effort failures are fatal before the prompt. Only fast and context reach this soft-diagnostic
-// path, and both are sent under their own names.
-export function unsupportedWarning(model, { arg }) {
-  return `model ${model} has no ${arg} option; the requested value was ignored`;
 }

@@ -34,22 +34,16 @@ export class AcpClient extends EventEmitter {
   /**
    * @param {{
    *   spawnSpec?: { command: string, args: string[], options?: object },
-   *   mode?: string,
-   *   onCreatePlan?: (body: any) => void,
-   *   onTodos?: (body: any) => void,
    *   onPlanHandoff?: (planContent: any) => void,
    *   registry?: import("./proc.js").ChildRegistry,
    * }} [opts]
    */
-  constructor({ spawnSpec, mode, onCreatePlan, onTodos, onPlanHandoff, registry = children } = {}) {
+  constructor({ spawnSpec, onPlanHandoff, registry = children } = {}) {
     super();
     this.spawnSpec = spawnSpec || resolveAcpSpawn();
     this.registry = registry;
     /** @type {any} */
     this._child = null;
-    this.mode = mode;
-    this.onCreatePlan = onCreatePlan;
-    this.onTodos = onTodos;
     this.onPlanHandoff = onPlanHandoff;
     // The stderr tail an exit error quotes; not counted as activity.
     this.stderrBuffer = "";
@@ -99,9 +93,6 @@ export class AcpClient extends EventEmitter {
     this.peer = new JsonRpcPeer(this.child.stdout, this.child.stdin, {
       onNotification: (method, params) => {
         if (method === "session/update") this.emit("update", params);
-        else if (method === "cursor/update_todos") {
-          Promise.resolve(this.router?.(undefined, method, params)).catch(() => {});
-        }
       },
       // The router is async and its result discarded, so a throw from its own catch would reject
       // unobserved and exit the process. Promise.resolve covers a sync router in tests.
@@ -113,11 +104,7 @@ export class AcpClient extends EventEmitter {
     this.router = createRequestRouter({
       respond: (id, r) => this.peer.respond(id, r),
       respondError: (id, c, m) => this.peer.respondError(id, c, m),
-      onCreatePlan: this.onCreatePlan,
-      onTodos: this.onTodos,
       onPlanHandoff: this.onPlanHandoff,
-      mode: this.mode,
-      log: (e) => this.emit("ack", e),
     });
     return /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
       this.child.once("error", (e) => {

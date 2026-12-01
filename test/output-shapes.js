@@ -1,15 +1,9 @@
 import { z } from "zod";
-import { PLAN_PRIORITIES, PLAN_STATUSES, TODO_STATUSES } from "../src/acp-enums.js";
+import { PLAN_PRIORITIES, PLAN_STATUSES } from "../src/acp-enums.js";
 
 // The result shapes, parsed .strict() against what each tool returns. No tool declares an
 // outputSchema: it requires structuredContent too, and a host that reads both (Codex) puts the
 // payload in context twice. Field meanings are in skills/delegate/reference.md.
-const planEntrySchema = z.object({
-  content: z.string(),
-  priority: z.enum(PLAN_PRIORITIES).optional(),
-  status: z.enum(PLAN_STATUSES).optional(),
-}).passthrough();
-
 export const delegateOutputShape = {
   result: z.string(),
   resultSource: z.enum(["pre-tool-fallback", "none"]).optional(),
@@ -21,23 +15,25 @@ export const delegateOutputShape = {
   resumed: z.boolean().optional(),
   cancelRequested: z.boolean().optional(),
   protocolWarnings: z.array(z.string()).optional(),
-  plan: z.object({
-    entries: z.array(planEntrySchema),
-    overview: z.string().optional(),
-    detail: z.string().optional(),
-  }).optional(),
+  usage: z.object({
+    inputTokens: z.number().optional(),
+    outputTokens: z.number().optional(),
+    totalTokens: z.number().optional(),
+    cachedReadTokens: z.number().optional(),
+    cacheCreationTokens: z.number().optional(),
+    reasoningTokens: z.number().optional(),
+  }).strict().optional(),
   todos: z.array(z.object({
-    id: z.string(),
     content: z.string(),
-    status: z.enum(TODO_STATUSES).optional(),
-  })).optional(),
+    priority: z.enum(PLAN_PRIORITIES).optional(),
+    status: z.enum(PLAN_STATUSES).optional(),
+  }).strict()).optional(),
   todoProgress: z.object({
     total: z.number(),
     completed: z.number(),
     inProgress: z.number(),
     pending: z.number(),
-    cancelled: z.number(),
-  }).optional(),
+  }).strict().optional(),
 };
 
 // Relayed agent fields stay unknown, so an odd model id is a diagnostic, not a failed call. Each

@@ -18,14 +18,13 @@ const payload = (res) => JSON.parse(res.content[0].text);
 
 // Real AcpClient over a stub subprocess, so force-kill exercises the actual treeKill path.
 function stubClientFactory(stubFile, registry) {
-  return ({ mode, onCreatePlan }) => new AcpClient({
+  return (opts) => new AcpClient({
+    ...opts,
     spawnSpec: {
       command: process.execPath,
       args: [fileURLToPath(new URL(`./fixtures/${stubFile}`, import.meta.url))],
       options: { shell: false },
     },
-    mode,
-    onCreatePlan,
     registry,
   });
 }
@@ -495,7 +494,7 @@ test("a finished delegation does not evict a concurrent one holding the same ses
     await new Promise((r) => setTimeout(r, delayMs));
     return { result: "ok", sessionId: "sess-shared" };
   };
-  const args = { spec: "task", mode: "agent", model: DEFAULT_MODEL, fast: false };
+  const args = { spec: "task", mode: "agent", model: DEFAULT_MODEL };
   const slow = runDelegateTool({ args, ctx: {}, runDelegate: mkDelegate(300), inFlight, seenSessions });
   const quick = runDelegateTool({ args, ctx: {}, runDelegate: mkDelegate(25), inFlight, seenSessions });
 
@@ -536,23 +535,6 @@ test("runDelegateTool tags a failure with its reason so callers need not parse p
   });
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /^delegate failed \[hard-cap\]: Session hard-cap exceeded/);
-});
-
-test('runDelegateTool passes fast through to runDelegate unchanged (post-zod-default value)', async () => {
-  const inFlight = new Map();
-  let capturedArgs;
-  const runDelegate = async (args) => {
-    capturedArgs = args;
-    return { result: "ok", stopReason: "end_turn", sessionId: "sess-y", filesReportedByEditTools: [] };
-  };
-
-  await runDelegateTool({
-    args: { spec: "test", mode: "agent", model: "composer-2.5", fast: false },
-    runDelegate,
-    inFlight,
-  });
-
-  assert.equal(capturedArgs.fast, false);
 });
 
 test('delegate tool rejects empty model before runDelegate is called', async () => {
@@ -596,7 +578,7 @@ test('delegate tool trims whitespace from model before runDelegate', async () =>
   }
 });
 
-test('delegate tool defaults model to composer-2.5 when omitted', async () => {
+test('delegate tool leaves model unset when omitted', async () => {
   const captured = [];
   const runDelegate = async (args) => {
     captured.push(args);
@@ -610,17 +592,17 @@ test('delegate tool defaults model to composer-2.5 when omitted', async () => {
   try {
     await client.callTool({ name: "delegate", arguments: { workspace: process.cwd(), spec: "x", mode: "agent" } });
     assert.equal(captured.length, 1);
-    assert.equal(captured[0].model, "composer-2.5");
+    assert.equal(captured[0].model, undefined);
   } finally {
     await client.close();
   }
 });
 
-test('delegate tool defaults fast to false end-to-end when the caller omits it', async () => {
+test("delegate tool passes fast and context through, fast as false when omitted", async () => {
   const captured = [];
   const runDelegate = async (args) => {
     captured.push(args);
-    return { result: "ok", stopReason: "end_turn", sessionId: "sess-z", filesReportedByEditTools: [] };
+    return { result: "ok", sessionId: "sess-z" };
   };
   const server = buildServer({ runDelegate });
   const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
@@ -628,9 +610,9 @@ test('delegate tool defaults fast to false end-to-end when the caller omits it',
 
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   try {
-    await client.callTool({ name: "delegate", arguments: { workspace: process.cwd(), spec: "x", mode: "agent", model: "composer-2.5" } });
-    assert.equal(captured.length, 1);
-    assert.equal(captured[0].fast, false);
+    await client.callTool({ name: "delegate", arguments: { workspace: process.cwd(), spec: "x", fast: true, context: " 256k " } });
+    await client.callTool({ name: "delegate", arguments: { workspace: process.cwd(), spec: "x" } });
+    assert.deepEqual(captured.map((a) => [a.fast, a.context]), [[true, "256k"], [false, undefined]]);
   } finally {
     await client.close();
   }
@@ -676,20 +658,19 @@ test("server advertises instructions, output schemas, and conservative tool anno
     // The description is what a host reads immediately before calling, so it must not
     // reassert the workspace confinement the instructions just denied.
     assert.match(tools.delegate.description, /every permission the agent requests, in any mode and anywhere on disk/i);
-    // Elicitation never fires (cursor-agent keeps AskQuestion off ACP), so the description
-    // must teach prose-question → resume, not sell elicitation.
+    // The description teaches prose-question → resume, not elicitation.
     assert.match(tools.delegate.description, /Clarifying questions arrive as prose.*resumeSessionId/i);
     assert.ok(!/uses MCP elicitation/i.test(tools.delegate.description));
     assert.ok(tools.delegate.description.includes(DEFAULT_MODEL));
-    assert.equal(delegateInputSchema.parse({ spec: "x", workspace: "." }).model, DEFAULT_MODEL);
+    assert.equal(delegateInputSchema.parse({ spec: "x", workspace: "." }).model, undefined);
     assert.equal(delegateInputSchema.parse({ spec: "x", workspace: ".", effort: "  xhigh  " }).effort, "xhigh");
     // Required, not defaulted: the server's own cwd under npx or a plugin launch is a cache
     // directory or the user's home, and a defaulted workspace sent the agent there.
     assert.ok(!delegateInputSchema.safeParse({ spec: "x" }).success);
     assert.ok(!delegateInputSchema.safeParse({ spec: "x", workspace: "   " }).success);
     const effortDescription = tools.delegate.inputSchema.properties.effort.description;
-    assert.match(effortDescription, /Exact Cursor thinking-effort value/);
-    assert.match(effortDescription, /invalid values fail before the prompt/);
+    assert.match(effortDescription, /Exact reasoning-effort value/);
+    assert.match(effortDescription, /not on offer fails before the prompt/);
     assert.match(effortDescription, /host's own reasoning setting is unrelated/);
     assert.doesNotMatch(effortDescription, /gpt-5\.x|extra-high/);
     // The ids on offer differ by account: a fixed list names models an account does not have.
@@ -1121,7 +1102,7 @@ test("a shutdown during the handshake still kills the agent it spawned", async (
   });
 
   const delegation = runDelegateTool({
-    args: { spec: "x", mode: "agent", workspace: process.cwd(), model: "composer-2.5", fast: false },
+    args: { spec: "x", mode: "agent", workspace: process.cwd(), model: "composer-2.5" },
     ctx: {},
     runDelegate: (opts) => realRunDelegate({
       ...opts,

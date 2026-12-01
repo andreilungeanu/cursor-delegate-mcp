@@ -207,7 +207,6 @@ async function runCase(c) {
       case "initialize": return agent.reply(frame, INITIALIZE);
       case "session/new": return held("session/new", frame, { sessionId: sid, models: MODELS, configOptions: [modelOption("model-a")] });
       case "session/set_model": return agent.reply(frame, {});
-      case "session/set_config_option": return agent.reply(frame, { configOptions: [modelOption("model-b")] });
       case "session/set_mode":
         return held("set_mode", frame, {}).then(() => {
           // Lands while the bridge reads the attachments, before the task prompt is out.
@@ -332,7 +331,6 @@ test("a handshake timeout answers a task-mode request with its error, not a task
     const results = {
       initialize: INITIALIZE,
       "session/new": { sessionId: "sess-task-timeout", models: MODELS, configOptions: [modelOption("model-a")] },
-      "session/set_config_option": { configOptions: [modelOption("model-b")] },
     };
     if (frame.method === "session/prompt") return agent.reply(frame, { stopReason: "end_turn" });
     agent.reply(frame, results[frame.method] ?? {});

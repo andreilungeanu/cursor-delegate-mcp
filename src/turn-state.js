@@ -52,14 +52,10 @@ function freshFields() {
     // Ids seen terminal, so a stale non-terminal re-send is dropped instead of restarting
     // collection and demoting the collected final message.
     finishedToolCalls: new Set(),
+    // The agent's todo list: each plan update carries the whole list.
     planEntries: [],
-    planOverview: undefined,
-    planDetail: undefined,
     // The plan Grok Build sends with its request to leave plan mode, in place of prose.
     planHandoff: undefined,
-    // merge:false replaces the list, merge:true upserts by id; entries arrive complete.
-    todos: new Map(),
-    sawTodoFrame: false,
     touched: new Set(),
     // The newest tool call's id, title and path; its updates refine the title and path.
     lastTool: null,
@@ -141,7 +137,7 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
     },
 
     todoLabel() {
-      const entries = [...state.todos.values()].filter((t) => typeof t?.content === "string");
+      const entries = state.planEntries.filter((t) => typeof t?.content === "string");
       if (!entries.length) return null;
       const i = entries.findIndex((t) => t.status === "in_progress");
       if (i !== -1) return `todo ${i + 1}/${entries.length}: ${entries[i].content}`;
@@ -149,25 +145,17 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
       return `todos ${done}/${entries.length} complete`;
     },
 
-    recordTodos({ todos: incoming, merge }) {
-      if (!Array.isArray(incoming)) return;
-      state.sawTodoFrame = true;
-      if (merge === false) state.todos = new Map();
-      for (const t of incoming) {
-        if (t?.id === undefined || t?.id === null) continue;
-        state.todos.set(String(t.id), t);
-      }
+    recordPlan(entries) {
+      state.planEntries = entries;
       const label = state.todoLabel();
       if (label) { try { onProgress?.(label.slice(0, 200)); } catch {} }
     },
 
     recordPlanHandoff(planContent) {
-      if (typeof planContent === "string" && planContent.trim()) state.planHandoff = planContent;
-    },
-
-    recordCreatePlan(body) {
-      if (body?.overview !== undefined) state.planOverview = body.overview;
-      if (body?.plan !== undefined) state.planDetail = body.plan;
+      if (typeof planContent !== "string" || !planContent.trim()) return;
+      state.planHandoff = planContent;
+      // Text so far led up to the plan; only what the agent says after it joins the result.
+      state.resetResult();
     },
   };
   return state;
