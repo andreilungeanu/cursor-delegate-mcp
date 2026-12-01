@@ -500,7 +500,7 @@ test("runDoctor deep:true warns when the account does not offer the default mode
   });
   const out = await runDoctor({ deep: true, spawnSpec: stubSpawnSpec(), clientFactory });
   assert.equal(out.models.defaultAvailable, false);
-  assert.ok(out.warnings.some((w) => w.startsWith(`The default model ${DEFAULT_MODEL} is not among the models this account offers`)));
+  assert.ok(out.warnings.includes(`The default model ${DEFAULT_MODEL} is not among the models this account offers; a delegation that names no model runs the one the session opens on.`), JSON.stringify(out.warnings));
 });
 
 // Runs fn with CURSOR_TEST_PIDLOG set, handing it the pids hang-pid-stub.js has logged so far.

@@ -137,6 +137,7 @@ test("a default delegation selects the model at its standard tier, and sets the 
   assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
   assert.deepEqual(optionsSet(received), []);
   assert.deepEqual(sent(received, "session/set_model"), []);
+  assert.deepEqual(sent(received, "session/set_mode").map((f) => f.params.modeId), ["default"]);
 });
 
 test("mode agent goes out as the id the agent lists for it", async () => {
@@ -399,6 +400,7 @@ test("what the agent said before handing a plan over, with no tool call between,
 test("effort on a session that opened on the model uses the options it opened with", async () => {
   const opened = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL }, configOptions: [modelOption(MODEL), effortOption("medium")] };
   const { out, received } = await delegate({ effort: "high" }, say("done"), { session: opened, hasEffort: true });
+  assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
   assert.deepEqual(optionsSet(received), [["reasoning_effort", "high"]]);
   assert.deepEqual(out.effectiveEffort, { reasoning_effort: "high" });
 });
@@ -466,13 +468,13 @@ test("a turn that ends on a question carries no warning about its closing words,
   const silent = await delegate({}, turn());
   assert.deepEqual(silent.out.questions, [{ question: "Which color?", options: ["Red"] }]);
   assert.equal(silent.out.result, "");
+  assert.equal(silent.out.resultSource, undefined);
   assert.equal(silent.out.protocolWarnings, undefined);
   const led = await delegate({}, turn("Let me ask."));
-  assert.equal(silent.out.resultSource, undefined);
   assert.equal(led.out.result, "Let me ask.");
+  assert.equal(led.out.resultSource, undefined);
   assert.equal(led.out.protocolWarnings, undefined);
 });
-  assert.equal(led.out.resultSource, undefined);
 
 test("a model id that carries settings of its own is refused", async () => {
   const { error, received } = await delegate({ model: "grok-4.7[fast=true]" }, say("done"));
@@ -491,6 +493,7 @@ test("a resume of a session whose folder is gone says so, and not to resume ther
 
 test("a folder that no longer exists is the same folder with the win32 long-path prefix", { skip: process.platform !== "win32" }, () => {
   assert.equal(sameDirectory("\\\\?\\C:\\no-such-dir-for-this-test", "C:\\no-such-dir-for-this-test"), true);
+  assert.equal(sameDirectory("C:\\NO-SUCH-DIR-FOR-THIS-TEST", "c:\\no-such-dir-for-this-test"), true);
 });
 
 test("background tasks still running when the turn ends are named in a warning", async () => {
