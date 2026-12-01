@@ -148,8 +148,10 @@ function findCommand(command, env, exact = false) {
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH");
   const extKey = Object.keys(env).find((k) => k.toUpperCase() === "PATHEXT");
   const win32 = process.platform === "win32";
-  // PATHEXT is cmd's; elsewhere a launcher is the name as given, with the execute bit.
-  const exts = exact || !win32 ? [""] : ["", ...String((extKey && env[extKey]) || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)];
+  // PATHEXT is cmd's, which runs no file without one of its extensions; elsewhere a launcher is
+  // the name as given, with the execute bit.
+  const pathext = String((extKey && env[extKey]) || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+  const exts = exact || !win32 ? [""] : path.extname(name) ? ["", ...pathext] : pathext;
   const isFile = (p) => {
     try {
       if (!statSync(p).isFile()) return false;

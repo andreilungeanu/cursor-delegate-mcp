@@ -64,6 +64,10 @@ test("off win32, a grok that cannot be executed or a Windows launcher on PATH is
   assert.equal(resolveWithPath({ grok: false, stray: ["grok.exe", 0o755] }).command, "cursor-agent");
 });
 
+test("on win32, a grok file without a PATHEXT extension on PATH is not grok", { skip: process.platform !== "win32" }, () => {
+  assert.equal(resolveWithPath({ grok: false, stray: ["grok", 0o755] }).command, "cursor-agent");
+});
+
 test("resolveAcpSpawn falls back to cursor-agent acp when grok is not on PATH", () => {
   const spec = resolveWithPath({ grok: false });
   assert.equal(spec.command, "cursor-agent");
@@ -387,11 +391,11 @@ test("commandExists finds a launcher on PATH, on win32 with and without a PATHEX
     const env = { Path: ["/nowhere", dir].join(path.delimiter), PATHEXT: ".EXE;.CMD" };
     assert.equal(commandExists("fakecursor", env), win32, "bare name resolves through PATHEXT, which is cmd's");
     assert.equal(commandExists("fakecursor.cmd", env), true, "name with its extension");
-    assert.equal(commandExists("plaincursor", env), true, "extensionless file");
+    assert.equal(commandExists("plaincursor", env), !win32, "cmd runs no file without one of its extensions");
     assert.equal(commandExists("dironly", env), false, "a directory is not a launcher");
     assert.equal(commandExists("missingcursor", env), false);
     assert.equal(commandExists(path.join(dir, "fakecursor"), env), win32, "a path gets the extensions too");
-    assert.equal(commandExists(path.join(dir, "plaincursor"), env), true, "a path is checked as given");
+    assert.equal(commandExists(path.join(dir, "plaincursor"), env), !win32, "nor one named by its path");
     assert.equal(commandExists(`"${path.join(dir, "fakecursor.cmd")}"`, env), true, "quotes are stripped");
     assert.equal(commandExists(path.join(dir, "missingcursor"), env), false);
     assert.equal(commandExists("fakecursor", { PATH: "/nowhere" }), false, "only the given env's PATH is searched");
