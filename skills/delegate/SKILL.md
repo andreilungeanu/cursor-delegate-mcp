@@ -39,6 +39,8 @@ matter before relaying them.
 - `plan`: `result` is the plan. Present it, wait for approval, then resume the session in
   `agent` mode with `resumeSessionId` and a `spec` such as "implement the approved plan" plus
   any changes.
+- `questions` in a result means the agent stopped to ask before doing the work: resume with
+  the same `mode` and the answers in `spec`.
 
 Parallel runs that write need separate directories; otherwise run them one after another.
 
@@ -57,6 +59,6 @@ Parallel runs that write need separate directories; otherwise run them one after
    `sessionId`.
 5. Report what changed and which criteria pass.
 
-A failure arrives as `delegate failed [reason]: …`. Fix `invalid-spec`, `invalid-workspace` and
-`unknown-model` rather than retrying; every other reason, and any unfamiliar field, is explained
-in [reference.md](reference.md).
+A failure arrives as `delegate failed [reason]: …`. Fix `invalid-spec`, `invalid-workspace`,
+`unknown-model` and `invalid-effort` rather than retrying; every other reason, and any unfamiliar
+field, is explained in [reference.md](reference.md).
