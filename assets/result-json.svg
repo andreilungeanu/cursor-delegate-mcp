@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1880" height="810" viewBox="0 0 1880 810" role="img" aria-labelledby="title desc">
+  <title id="title">A structured delegate result</title>
+  <desc id="desc">A real Grok delegate result: the final answer, the resumable session id, files reported by the agent's own edit events, and the turn's token counts. The result string wraps for readability.</desc>
+  <defs>
+    <style>
+      text { font-family: 'DejaVu Sans Mono', monospace; font-size: 28px; font-weight: 400; fill: #8B949E; }
+      .header { font-size: 26px; fill: #7D8590; }
+      .key { fill: #7EE787; }
+      .string { fill: #A5D6FF; }
+      .number { fill: #79C0FF; }
+      .comment { fill: #6E7681; font-style: italic; }
+    </style>
+  </defs>
+  <rect width="1880" height="810" fill="#0D1117"/>
+
+  <circle cx="70" cy="68" r="11" fill="#FF5F56"/>
+  <circle cx="110" cy="68" r="11" fill="#FFBD2E"/>
+  <circle cx="150" cy="68" r="11" fill="#27C93F"/>
+  <text x="196" y="77" class="header" xml:space="preserve"><tspan font-weight="700" fill="#C9D1D9">delegate</tspan><tspan> → one JSON result, not scraped terminal output</tspan></text>
+
+  <g xml:space="preserve">
+    <text x="60" y="154">{</text>
+    <text x="94" y="204"><tspan class="key">"result"</tspan><tspan>: </tspan><tspan class="string">"`loadStore`, `saveStore`, `totalItems`, and `itemNames` now return promises and take only a path</tspan></text>
+    <text x="248.00" y="254"><tspan class="string">(plus data for `saveStore`). `npm test` passes all 4 tests."</tspan><tspan>,</tspan></text>
+    <text x="94" y="304"><tspan class="key">"sessionId"</tspan><tspan>: </tspan><tspan class="string">"ddd5700e-7860-4a58-adc2-136cf32d1f71"</tspan><tspan>,</tspan></text>
+    <text x="1020" y="304" class="comment">// resume this exact session</text>
+    <text x="94" y="354"><tspan class="key">"filesReportedByEditTools"</tspan><tspan>: [</tspan></text>
+    <text x="1020" y="354" class="comment">// from the agent's own edit events</text>
+    <text x="128" y="404"><tspan class="string">"src/store.js"</tspan><tspan>,</tspan></text>
+    <text x="128" y="454"><tspan class="string">"src/report.js"</tspan></text>
+    <text x="94" y="504">],</text>
+    <text x="94" y="554"><tspan class="key">"usage"</tspan><tspan>: {</tspan></text>
+    <text x="1020" y="554" class="comment">// the turn's token counts</text>
+    <text x="128" y="604"><tspan class="key">"inputTokens"</tspan><tspan>: </tspan><tspan class="number">89581</tspan><tspan>, </tspan><tspan class="key">"outputTokens"</tspan><tspan>: </tspan><tspan class="number">859</tspan><tspan>, </tspan><tspan class="key">"totalTokens"</tspan><tspan>: </tspan><tspan class="number">90440</tspan><tspan>,</tspan></text>
+    <text x="128" y="654"><tspan class="key">"cachedReadTokens"</tspan><tspan>: </tspan><tspan class="number">57856</tspan><tspan>, </tspan><tspan class="key">"cacheCreationTokens"</tspan><tspan>: </tspan><tspan class="number">0</tspan><tspan>, </tspan><tspan class="key">"reasoningTokens"</tspan><tspan>: </tspan><tspan class="number">426</tspan></text>
+    <text x="94" y="704">}</text>
+    <text x="60" y="754">}</text>
+  </g>
+</svg>
