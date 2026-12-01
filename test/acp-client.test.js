@@ -396,16 +396,19 @@ test("the exit error carries the whole of stderr, not a tail of it", async () =>
   assert.ok(err.message.length > 2000, `the whole of stderr must be carried, got ${err.message.length} chars`);
 });
 
-// Real spawn with the client's own spawn options: the child reports the variables it got.
-test("agentEnv reaches the agent's environment on top of the spawn spec's", async () => {
-  const { spawnSync } = await import("node:child_process");
-  const client = new AcpClient({
-    spawnSpec: { command: process.execPath, args: [], options: { shell: false, env: { ...process.env, KEPT_FROM_SPEC: "yes" } } },
-    agentEnv: { GROK_SUBAGENTS: "0" },
-  });
-  const script = "console.log(JSON.stringify([process.env.GROK_SUBAGENTS ?? null, process.env.KEPT_FROM_SPEC ?? null]))";
-  const out = spawnSync(process.execPath, ["-e", script], { ...client.spawnSpec.options, encoding: "utf8" });
-  assert.deepEqual(JSON.parse(out.stdout), ["0", "yes"]);
-  const plain = new AcpClient({ spawnSpec: { command: process.execPath, args: [], options: { shell: false } } });
-  assert.equal(plain.spawnSpec.options.env, undefined);
+// A real start: the child writes the variables it got to stderr, which the exit event carries.
+test("agentEnv reaches the agent process over the spawn spec's own value", async () => {
+  const script = "process.stderr.write(JSON.stringify([process.env.GROK_SUBAGENTS ?? null, process.env.KEPT_FROM_SPEC ?? null]))";
+  const seenBy = async (specEnv) => {
+    const client = new AcpClient({
+      spawnSpec: { command: process.execPath, args: ["-e", script], options: { shell: false, env: { ...process.env, KEPT_FROM_SPEC: "yes", ...specEnv } } },
+      agentEnv: { GROK_SUBAGENTS: "0" },
+    });
+    const exited = new Promise((resolve) => client.once("exit", resolve));
+    await client.start();
+    return JSON.parse((await exited).stderr);
+  };
+  assert.deepEqual(await seenBy({ GROK_SUBAGENTS: "1" }), ["0", "yes"]);
+  // Windows hands a child one value per name whatever its case.
+  if (process.platform === "win32") assert.deepEqual(await seenBy({ grok_subagents: "1" }), ["0", "yes"]);
 });

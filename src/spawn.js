@@ -31,6 +31,15 @@ function agentEnv(env = process.env) {
   return Object.fromEntries(Object.entries(env).filter(([key]) => !WIN32_DROPPED_ENV.has(key.toUpperCase())));
 }
 
+// Windows matches a variable's name in any letter case; elsewhere another case is another variable.
+const sameName = (a, b) => (process.platform === "win32" ? a.toUpperCase() === b.toUpperCase() : a === b);
+
+/** env with vars set over it, in place of any spelling of the same names. */
+export function overlayEnv(env, vars) {
+  const names = Object.keys(vars);
+  return { ...Object.fromEntries(Object.entries(env).filter(([key]) => !names.some((name) => sameName(key, name)))), ...vars };
+}
+
 // shell:true on win32 lets a .cmd launcher resolve, and means cmd.exe parses the command line.
 // Safe only because both values come from the environment, already as trusted as this process.
 // Never route host- or caller-supplied values into them: that is command injection.
@@ -41,7 +50,7 @@ export function resolveAcpSpawn() {
   // unless the first is set, and the second keeps a run out of the user's cross-session memory.
   // The user's own value stands for either.
   for (const [name, value] of [["GROK_DISABLE_AUTOUPDATER", "1"], ["GROK_MEMORY", "0"]]) {
-    if (!Object.keys(env).some((key) => key.toUpperCase() === name)) env[name] = value;
+    if (!Object.keys(env).some((key) => sameName(key, name))) env[name] = value;
   }
   const named = process.env.ACP_AGENT_COMMAND;
   // With no grok on PATH, cursor-agent is a Cursor CLI that has not switched to Grok Build.

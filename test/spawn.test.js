@@ -147,6 +147,15 @@ test("resolveAcpSpawn keeps the agent's cross-session memory off unless the envi
   assert.equal(got("1"), "1");
 });
 
+test("a switch set in another letter case counts only where the OS matches names that way", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const seen = withAgentEnv({ GROK_MEMORY: undefined, grok_memory: "1" }, () => {
+    const { options } = resolveAcpSpawn();
+    return spawnSync(process.execPath, ["-e", "console.log(process.env.GROK_MEMORY)"], { ...options, shell: false, encoding: "utf8" }).stdout.trim();
+  });
+  assert.equal(seen, process.platform === "win32" ? "1" : "0");
+});
+
 // Real spawn with the resolved options: the child reports the environment it actually got.
 test("resolveAcpSpawn drops MSYSTEM and SHELL from the agent's environment on win32", { skip: process.platform !== "win32" }, async () => {
   const { spawnSync } = await import("node:child_process");

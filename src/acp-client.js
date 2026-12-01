@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { StringDecoder } from "node:string_decoder";
 import { JsonRpcPeer } from "./jsonrpc.js";
 import { createRequestRouter } from "./request-router.js";
-import { commandExists, resolveAcpSpawn } from "./spawn.js";
+import { commandExists, overlayEnv, resolveAcpSpawn } from "./spawn.js";
 import { children, isChildAlive, spawnChild, stopChild } from "./proc.js";
 import { VERSION } from "./version.js";
 import { makeError } from "./errors.js";
@@ -45,7 +45,7 @@ export class AcpClient extends EventEmitter {
     const spec = spawnSpec || resolveAcpSpawn();
     // agentEnv: variables for this agent process alone, over the spec's environment.
     this.spawnSpec = agentEnv
-      ? { ...spec, options: { ...spec.options, env: { ...(spec.options?.env ?? process.env), ...agentEnv } } }
+      ? { ...spec, options: { ...spec.options, env: overlayEnv(spec.options?.env ?? process.env, agentEnv) } }
       : spec;
     this.registry = registry;
     /** @type {any} */
