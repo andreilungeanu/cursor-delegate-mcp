@@ -103,7 +103,7 @@ test("a finished task drops its last progress line, and a failed one says why", 
 
 test("a cancelled task names a resume that fell back, not the run's error", async () => {
   const store = createTaskStore();
-  const fellBack = "resuming sess-old had already failed (Session \"sess-old\" not found), so this ran as a fresh session and none of that earlier work was in context.";
+  const fellBack = "the agent has no session sess-old, so a fresh session was opened without that earlier work.";
   let end;
   const answer = await runAsTask({
     run: ({ onPromptSent }) => {

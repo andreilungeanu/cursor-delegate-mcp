@@ -167,9 +167,7 @@ async function openSession(client, resumeSessionId, workspace) {
         + ` resumeSessionId to start fresh deliberately.`
       );
     }
-    // Kept so the caller can tell a stale id from a mistyped one.
-    const fresh = await client.newSession(workspace);
-    return { ...fresh, resumeError: err?.message || String(err) };
+    return { ...(await client.newSession(workspace)), resumeMissed: true };
   }
   // Grok Build opens a loaded session in the folder it was started in, whatever cwd the load
   // names (measured), so a turn would run where the caller did not point it.
@@ -516,10 +514,10 @@ export async function runDelegate({
   });
 
   let sessionId;
-  let resumeError;
+  let resumeMissed;
   // Otherwise a resume hint reads as continuing work this session never had.
-  const resumeNote = () => (resumeError
-    ? `the agent has no session ${resumeSessionId}, so this ran as a fresh session and none of that earlier work was in context.`
+  const resumeNote = () => (resumeMissed
+    ? `the agent has no session ${resumeSessionId}, so a fresh session was opened without that earlier work.`
     : undefined);
   let effectiveEffort;
   let chosenModel = model ?? DEFAULT_MODEL;
@@ -536,10 +534,10 @@ export async function runDelegate({
       await client.initialize();
       const sess = await openSession(client, resumeSessionId, workspace);
       sessionId = sess.sessionId;
-      resumeError = sess.resumeError;
+      resumeMissed = sess.resumeMissed === true;
       supervisor.setSessionId(sessionId);
       onSessionReady?.(sessionId, client);
-      chosenModel = chooseModel(client, model, !!resumeSessionId && !resumeError);
+      chosenModel = chooseModel(client, model, !!resumeSessionId && !resumeMissed);
       // A session serves the model it reports opening on, so a matching id is already selected.
       let selected = client.sessionModels?.currentModelId === chosenModel;
       // The selected model's options as last reported, for effectiveEffort.
@@ -651,7 +649,7 @@ export async function runDelegate({
     const usage = usageFrom(res);
     if (usage) out.usage = usage;
     if (state.questions.length) out.questions = [...state.questions];
-    if (resumeError) protocolWarnings.push(resumeNote());
+    if (resumeMissed) protocolWarnings.push(resumeNote());
     // Stopping the agent at the end of the turn stops the background work it started (measured).
     const running = [...state.backgroundTasks.values()];
     if (running.length) {
@@ -675,7 +673,7 @@ export async function runDelegate({
     if (err?.reason === "cancelled-in-setup" && sessionId) {
       out = { result: "", sessionId, resultSource: "none", stopReason: "cancelled" };
       if (resumeSessionId && sessionId === resumeSessionId) out.resumed = true;
-      if (resumeError) out.protocolWarnings = [resumeNote()];
+      if (resumeMissed) out.protocolWarnings = [resumeNote()];
       return out;
     }
     // A JSON-RPC code means the agent answered with an error, not that the bridge broke: a rejected
@@ -705,7 +703,7 @@ export async function runDelegate({
       const files = normalizeAgentReportedFiles(state.touchedPaths(), workspace);
       if (files.length) notes.push(` Files reported edited: ${files.join(", ")}.`);
     }
-    if (resumeError) notes.push(` Note: ${resumeNote()}`);
+    if (resumeMissed) notes.push(` Note: ${resumeNote()}`);
     // Any failure after session/new leaves a resumable session, unknown-model and a rejected
     // config value included, not just the stalls.
     if (sessionId) notes.push(` Resume with resumeSessionId ${sessionId}.`);

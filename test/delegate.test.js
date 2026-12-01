@@ -724,7 +724,7 @@ test("runDelegate reports why a failed resume started a fresh session", async ()
   });
   assert.equal(out.sessionId, "sess-fresh");
   assert.equal(out.resumed, undefined);
-  assert.ok(out.protocolWarnings.includes("the agent has no session old-id, so this ran as a fresh session and none of that earlier work was in context."));
+  assert.ok(out.protocolWarnings.includes("the agent has no session old-id, so a fresh session was opened without that earlier work."));
 });
 
 test("runDelegate starts fresh when Grok Build reports the session's files missing", async () => {
@@ -1993,8 +1993,8 @@ test("timeout error names the turn and a resume that had already failed", async 
     }),
     (err) => {
       assert.match(err.message, /titled this turn "Auth Refactor"/);
-      assert.match(err.message, /Note: the agent has no session stale-id, so this ran as a fresh session/);
-      assert.match(err.message, /none of that earlier work was in context/);
+      assert.match(err.message, /Note: the agent has no session stale-id, so a fresh session was opened/);
+      assert.match(err.message, /without that earlier work./);
       assert.match(err.message, /Resume with resumeSessionId sess-forensics/);
       return true;
     }
@@ -2133,7 +2133,7 @@ test("onPromptSent carries why a resumed id ran as a fresh session, and nothing 
   });
   await run("unknown");
   await run(undefined);
-  assert.equal(notes[0], "the agent has no session unknown, so this ran as a fresh session and none of that earlier work was in context.");
+  assert.equal(notes[0], "the agent has no session unknown, so a fresh session was opened without that earlier work.");
   assert.equal(notes[1], undefined);
 });
 

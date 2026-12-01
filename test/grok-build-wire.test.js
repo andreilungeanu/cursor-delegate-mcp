@@ -341,8 +341,8 @@ test("resuming a session the agent no longer has starts a fresh one and says why
   assert.equal(out.sessionId, SID);
   assert.equal(out.resumed, undefined);
   assert.deepEqual(out.protocolWarnings, [
-    "the agent has no session 00000000-0000-4000-8000-000000000000, so this ran as a fresh session"
-      + " and none of that earlier work was in context.",
+    "the agent has no session 00000000-0000-4000-8000-000000000000, so a fresh session was opened"
+      + " without that earlier work.",
   ]);
   assert.equal(sent(received, "session/new").length, 1);
 });
