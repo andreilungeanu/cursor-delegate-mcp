@@ -131,7 +131,7 @@ async function probeAccount(spawnSpec, timeoutMs, opts) {
     ...(Object.keys(used).length ? { usage: used } : {}),
     auth: {
       status: signedIn === true ? "ok" : signedIn === false ? "logged-out" : "unknown",
-      ...(typeof usage?.plan === "string" ? { plan: usage.plan } : {}),
+      ...(typeof report?.plan === "string" && report.plan ? { plan: report.plan } : {}),
     },
     latestVersion: update?.updateAvailable === true && typeof update.latestVersion === "string" ? update.latestVersion : null,
   };

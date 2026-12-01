@@ -401,6 +401,7 @@ test("runDoctor sends a launcher that is not Grok Build nothing but --version", 
 test("runDoctor leaves out a usage report the CLI marks failed", async () => {
   const out = await runDoctor({ spawnSpec: accountSpec("usage-error") });
   assert.equal(out.auth.status, "ok");
+  assert.equal("plan" in out.auth, false);
   assert.equal("usage" in out, false);
 });
 
