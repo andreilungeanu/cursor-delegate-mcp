@@ -508,7 +508,7 @@ export async function runDelegate({
   let resumeError;
   // Otherwise a resume hint reads as continuing work this session never had.
   const resumeNote = () => (resumeError
-    ? `resuming ${resumeSessionId} had already failed (${resumeError}), so this ran as a fresh session and none of that earlier work was in context.`
+    ? `the agent has no session ${resumeSessionId}, so this ran as a fresh session and none of that earlier work was in context.`
     : undefined);
   let effectiveEffort;
   let chosenModel = model ?? DEFAULT_MODEL;
@@ -640,7 +640,7 @@ export async function runDelegate({
     const usage = usageFrom(res);
     if (usage) out.usage = usage;
     if (state.questions.length) out.questions = [...state.questions];
-    if (resumeError) protocolWarnings.push(`resuming ${resumeSessionId} failed, started a fresh session: ${resumeError}`);
+    if (resumeError) protocolWarnings.push(resumeNote());
     // Stopping the agent at the end of the turn stops the background work it started (measured).
     const running = [...state.backgroundTasks.values()];
     if (running.length) {
@@ -664,7 +664,7 @@ export async function runDelegate({
     if (err?.reason === "cancelled-in-setup" && sessionId) {
       out = { result: "", sessionId, resultSource: "none", stopReason: "cancelled" };
       if (resumeSessionId && sessionId === resumeSessionId) out.resumed = true;
-      if (resumeError) out.protocolWarnings = [`resuming ${resumeSessionId} failed, started a fresh session: ${resumeError}`];
+      if (resumeError) out.protocolWarnings = [resumeNote()];
       return out;
     }
     // A JSON-RPC code means the agent answered with an error, not that the bridge broke: a rejected
