@@ -44,6 +44,7 @@ nothing to report are left out. It makes no model call.
 | `agent.latestVersion` | Present when `grok update --check` names a newer release than the installed one. |
 | `auth.status` | `ok`, `logged-out` or `unknown`, from `grok whoami`. Probed only when `--version` answered as Grok Build 2.x. |
 | `auth.plan` | Plan from `grok usage`. |
+| `usage` | `period`, `usedPercent` and `resetsAt` from `grok usage`; absent when the CLI reports none. |
 | `workspace` | `path` (the `workspace` argument, default the server's cwd), `exists`, `isDirectory`. |
 | `env` | The launcher and timeout variables that are set, by name. Absent when none is. |
 | `warnings` | One sentence per thing to act on: launcher missing or silent, not logged in, a newer CLI, a missing workspace, a failed handshake, a default model the account lacks. |
