@@ -168,7 +168,7 @@ test("start() reports a missing launcher as spawn-failed when it runs through a 
   });
   await assert.rejects(() => client.start(), (err) => {
     assert.equal(err.reason, "spawn-failed");
-    assert.match(err.message, /not found on PATH\. Install Cursor CLI/);
+    assert.match(err.message, /not found on PATH\. Install Grok Build and run 'grok login'/);
     return true;
   });
   await client.stop();

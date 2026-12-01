@@ -53,7 +53,7 @@ export function resolveAcpSpawn() {
     if (!Object.keys(env).some((key) => sameName(key, name))) env[name] = value;
   }
   const named = process.env.ACP_AGENT_COMMAND;
-  // With no grok on PATH, cursor-agent is a Cursor CLI that has not switched to Grok Build.
+  // cursor-agent acp starts the same agent once the Cursor CLI has switched to Grok Build (measured).
   const grok = !named && commandExists("grok", env);
   const command = named || (grok ? "grok" : "cursor-agent");
   // --no-leader: Grok Build's guide has a shared leader process drop always-approve when it restarts.

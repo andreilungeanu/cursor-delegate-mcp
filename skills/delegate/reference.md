@@ -54,7 +54,7 @@ Errors come back as `delegate failed [<reason>]: …`.
 | `resume-failed` | The session could not be loaded and nothing was started. Retry, or omit `resumeSessionId` to start fresh. (A session the agent does not have is not this: it starts fresh with a `protocolWarnings` entry.) |
 | `agent-error` | The agent returned a JSON-RPC error. Fix the argument if the message names one. |
 | `hard-cap` | The 6 h cap elapsed. Resume the id in the message. |
-| `spawn-failed` | cursor-agent could not be started. Install the Cursor CLI and run `cursor-agent login`; `doctor` shows the launcher resolution. |
+| `spawn-failed` | The agent could not be started. Install Grok Build and run `grok login`; `doctor` shows the launcher resolution. |
 | `agent-exit` | The agent process died; stderr is included. Resume once; run `doctor` if it repeats. |
 | `handshake-timeout` | The agent wedged during setup. Resume the id if the message names one; otherwise, or if it repeats, run `doctor`. |
 

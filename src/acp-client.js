@@ -66,7 +66,7 @@ export class AcpClient extends EventEmitter {
     const { command, args, options } = this.spawnSpec;
     const opts = /** @type {{ shell?: boolean, env?: NodeJS.ProcessEnv }} */ (options);
     if (opts?.shell && !commandExists(command, opts.env)) {
-      throw makeError("spawn-failed", `Failed to spawn agent (${command}): not found on PATH. Install Cursor CLI and run 'cursor-agent login'.`);
+      throw makeError("spawn-failed", `Failed to spawn agent (${command}): not found on PATH. Install Grok Build and run 'grok login'.`);
     }
     this._child = spawnChild(command, args, opts, { stdio: ["pipe", "pipe", "pipe"] }, this.registry);
     this.stderrBuffer = "";
@@ -117,7 +117,7 @@ export class AcpClient extends EventEmitter {
     });
     return /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
       this.child.once("error", (e) => {
-        const err = makeError("spawn-failed", `Failed to spawn agent (${command}): ${e.message}. Install Cursor CLI and run 'cursor-agent login'.`);
+        const err = makeError("spawn-failed", `Failed to spawn agent (${command}): ${e.message}. Install Grok Build and run 'grok login'.`);
         reject(err);
       });
       this.child.once("spawn", () => resolve());
