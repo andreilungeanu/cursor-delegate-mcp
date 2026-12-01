@@ -1,5 +1,5 @@
 import process from "node:process";
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, lstatSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 // Splits on whitespace outside quotes. A closed quote at an argument's start or after "=" groups
@@ -135,10 +135,14 @@ function findCommand(command, env, exact = false) {
   if (!name) return null;
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH");
   const extKey = Object.keys(env).find((k) => k.toUpperCase() === "PATHEXT");
-  const exts = exact ? [""] : ["", ...String((extKey && env[extKey]) || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)];
+  const win32 = process.platform === "win32";
+  // PATHEXT is cmd's; elsewhere a launcher is the name as given, with the execute bit.
+  const exts = exact || !win32 ? [""] : ["", ...String((extKey && env[extKey]) || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)];
   const isFile = (p) => {
     try {
-      return statSync(p).isFile();
+      if (!statSync(p).isFile()) return false;
+      if (!win32) accessSync(p, constants.X_OK);
+      return true;
     } catch (e) {
       // A Store app's alias (WindowsApps\pwsh.exe) is a link into a folder this user cannot stat,
       // so stat fails with EACCES, yet cmd runs it. A link to a missing file fails with ENOENT.
