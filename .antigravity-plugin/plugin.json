@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "delegate-to-grok",
   "displayName": "Delegate to Grok",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Turn your coding agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits run by the Grok Build CLI.",
   "logo": "assets/logo-light.png",
   "suggestedPrompts": [

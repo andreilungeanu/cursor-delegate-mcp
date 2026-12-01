@@ -9,7 +9,7 @@
       "source": {
         "source": "url",
         "url": "https://github.com/andreilungeanu/grok-delegate-mcp.git",
-        "ref": "v4.0.0"
+        "ref": "v4.1.0"
       },
       "policy": {
         "installation": "AVAILABLE",

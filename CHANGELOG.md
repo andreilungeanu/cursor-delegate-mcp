@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-02
+
+### Changed
+
+- A resume with no `model` keeps the model the session ran on. When the account no longer offers
+  it, `grok-4.7` runs and `protocolWarnings` says so.
+- Subagents are off in every mode.
+- When the agent stops to ask, `result` is what it said before the question.
+- A resume of a session the agent does not have reads "the agent has no session <id>" in
+  `protocolWarnings` and in failure notes.
+- A refused setting in wording the bridge does not recognise is settled by selecting the bare
+  model id, instead of failing the delegation.
+- The server instructions and the skill name `git status` beside the diff.
+
+### Fixed
+
+- The hard-cap error no longer advises running the command in the background, where it stops
+  with the turn.
+- The technical reference states the launch command, the settings sent with a model, the
+  session's always-approve and the agent's environment; the delegate reference lists every
+  `protocolWarnings` kind.
+
 ## [4.0.0] - 2026-12-01
 
 The plugin moves from the Cursor CLI to Grok Build and takes the name `grok-delegate-mcp`.

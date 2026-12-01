@@ -1,6 +1,6 @@
 {
   "name": "grok-delegate-mcp",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "mcpName": "io.github.andreilungeanu/grok-delegate-mcp",
   "type": "module",
   "description": "Turn your coding agent into a council: bring Grok and Composer into the conversation for second opinions, then hand them plans and edits. MCP server and plugin for the Grok Build CLI.",

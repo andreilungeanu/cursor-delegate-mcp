@@ -3,17 +3,17 @@
   "name": "io.github.andreilungeanu/grok-delegate-mcp",
   "title": "Grok Delegate",
   "description": "Bring the Grok Build CLI into your agent's council for second opinions, plans and edits.",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "websiteUrl": "https://github.com/andreilungeanu/grok-delegate-mcp",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/andreilungeanu/grok-delegate-mcp/v4.0.0/assets/logo-light.png",
+      "src": "https://raw.githubusercontent.com/andreilungeanu/grok-delegate-mcp/v4.1.0/assets/logo-light.png",
       "mimeType": "image/png",
       "sizes": ["1024x1024"],
       "theme": "light"
     },
     {
-      "src": "https://raw.githubusercontent.com/andreilungeanu/grok-delegate-mcp/v4.0.0/assets/logo-dark.png",
+      "src": "https://raw.githubusercontent.com/andreilungeanu/grok-delegate-mcp/v4.1.0/assets/logo-dark.png",
       "mimeType": "image/png",
       "sizes": ["1024x1024"],
       "theme": "dark"
@@ -27,7 +27,7 @@
     {
       "registryType": "npm",
       "identifier": "grok-delegate-mcp",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "transport": {
         "type": "stdio"
       }
