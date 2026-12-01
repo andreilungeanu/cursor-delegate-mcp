@@ -625,7 +625,7 @@ export async function runDelegate({
     if (filesReported.length) out.filesReportedByEditTools = filesReported;
     // resultSource appears only when it warns; resumed only when a resume took (a failed one has
     // its own warning).
-    if (resultSource !== "post-tool" && resultSource !== "tool-free-stream") out.resultSource = resultSource;
+    if (resultSource !== "post-tool" && resultSource !== "tool-free-stream" && !asked) out.resultSource = resultSource;
     if (!!resumeSessionId && sessionId === resumeSessionId) out.resumed = true;
     // Only when another model ran than the one asked for, or than the default when none was: the
     // prompt reply names it, else the one selected.

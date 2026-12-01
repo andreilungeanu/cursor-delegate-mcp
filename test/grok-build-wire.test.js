@@ -468,9 +468,11 @@ test("a turn that ends on a question carries no warning about its closing words,
   assert.equal(silent.out.result, "");
   assert.equal(silent.out.protocolWarnings, undefined);
   const led = await delegate({}, turn("Let me ask."));
+  assert.equal(silent.out.resultSource, undefined);
   assert.equal(led.out.result, "Let me ask.");
   assert.equal(led.out.protocolWarnings, undefined);
 });
+  assert.equal(led.out.resultSource, undefined);
 
 test("a model id that carries settings of its own is refused", async () => {
   const { error, received } = await delegate({ model: "grok-4.7[fast=true]" }, say("done"));
