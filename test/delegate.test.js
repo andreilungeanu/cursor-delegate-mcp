@@ -1974,7 +1974,7 @@ test("hard-cap error reports todo progress, files touched and the resume id", as
       assert.match(err.message, /todo 2\/3: Create b2\.txt/);
       assert.match(err.message, /Files reported edited: b1\.txt/);
       assert.match(err.message, /Resume with resumeSessionId sess-forensics/);
-      assert.match(err.message, /raise GROK_DELEGATE_HARD_CAP_MS/);
+      assert.match(err.message, /raise GROK_DELEGATE_HARD_CAP_MS; a command left in the background stops when the turn ends\./);
       return true;
     }
   );

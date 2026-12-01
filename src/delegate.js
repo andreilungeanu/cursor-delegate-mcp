@@ -711,7 +711,7 @@ export async function runDelegate({
     if (sessionId) notes.push(` Resume with resumeSessionId ${sessionId}.`);
     if (isTimeout) {
       notes.push(" A long-running command can emit nothing over ACP until it exits."
-        + " Split the command, run it in the background and poll, or raise GROK_DELEGATE_HARD_CAP_MS.");
+        + " Split the command or raise GROK_DELEGATE_HARD_CAP_MS; a command left in the background stops when the turn ends.");
     }
     // Opt-in: raw frames add nothing actionable to the caller's context beyond the forensics
     // above; they help only someone debugging the bridge.
