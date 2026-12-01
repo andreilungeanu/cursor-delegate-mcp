@@ -58,6 +58,8 @@ function freshFields() {
     planHandoff: undefined,
     // What the agent asked through its question tool, which the bridge cannot answer.
     questions: [],
+    // Grok Build's background tasks that have not reported completing, by id, as their command.
+    backgroundTasks: new Map(),
     touched: new Set(),
     // The newest tool call's id, title and path; its updates refine the title and path.
     lastTool: null,
@@ -163,6 +165,13 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
           .map((o) => (typeof o.description === "string" && o.description.trim() ? `${o.label} — ${o.description}` : o.label));
         state.questions.push({ question: q.question, options, ...(q.multiSelect === true ? { multiSelect: true } : {}) });
       }
+    },
+
+    recordBackgroundTask(update) {
+      if (update?.sessionUpdate === "task_completed") state.backgroundTasks.delete(update.task_snapshot?.task_id);
+      const id = update?.task_id;
+      if (update?.sessionUpdate !== "task_backgrounded" || typeof id !== "string") return;
+      state.backgroundTasks.set(id, typeof update.command === "string" && update.command ? update.command.slice(0, 200) : `task ${id}`);
     },
 
     recordPlanHandoff(planContent) {

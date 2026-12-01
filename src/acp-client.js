@@ -100,6 +100,7 @@ export class AcpClient extends EventEmitter {
     this.peer = new JsonRpcPeer(this.child.stdout, this.child.stdin, {
       onNotification: (method, params) => {
         if (method === "session/update") this.emit("update", params);
+        if (method === "_x.ai/task_backgrounded" || method === "_x.ai/task_completed") this.emit("background-task", params?.update);
       },
       // The router is async and its result discarded, so a throw from its own catch would reject
       // unobserved and exit the process. Promise.resolve covers a sync router in tests.

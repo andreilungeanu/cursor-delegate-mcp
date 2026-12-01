@@ -490,3 +490,21 @@ test("a resume of a session whose folder is gone says so, and not to resume ther
 test("a folder that no longer exists is the same folder with the win32 long-path prefix", { skip: process.platform !== "win32" }, () => {
   assert.equal(sameDirectory("\\\\?\\C:\\no-such-dir-for-this-test", "C:\\no-such-dir-for-this-test"), true);
 });
+
+test("background tasks still running when the turn ends are named in a warning", async () => {
+  const task = (kind, id, command) => ({
+    jsonrpc: "2.0", method: `_x.ai/${kind}`,
+    params: { sessionId: SID, update: kind === "task_backgrounded" ? { sessionUpdate: kind, task_id: id, command } : { sessionUpdate: kind, task_snapshot: { task_id: id, command } } },
+  });
+  const turn = (finished) => (agent, done) => {
+    agent.send(task("task_backgrounded", "t-build", "npm run build"));
+    agent.send(task("task_backgrounded", "t-serve", "npm run serve"));
+    for (const id of finished) agent.send(task("task_completed", id, "x"));
+    agent.update(SID, message("started"));
+    done();
+  };
+  const left = await delegate({}, turn(["t-build"]));
+  assert.deepEqual(left.out.protocolWarnings, ["1 background task was still running when the turn ended and stopped with the agent: npm run serve"]);
+  const none = await delegate({}, turn(["t-build", "t-serve"]));
+  assert.equal(none.out.protocolWarnings, undefined);
+});

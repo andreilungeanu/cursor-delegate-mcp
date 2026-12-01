@@ -429,6 +429,7 @@ export async function runDelegate({
 
   // session/load replays the previous turn as ordinary updates. state.reset() clears what they
   // set; only this guard keeps them out of progress.
+  client.on("background-task", (update) => { if (promptInFlight) state.recordBackgroundTask(update); });
   client.on("update", (u) => {
     if (!promptInFlight) return;
     const up = u?.update || {};
@@ -627,6 +628,11 @@ export async function runDelegate({
     if (usage) out.usage = usage;
     if (state.questions.length) out.questions = [...state.questions];
     if (resumeError) protocolWarnings.push(`resuming ${resumeSessionId} failed, started a fresh session: ${resumeError}`);
+    // Stopping the agent at the end of the turn stops the background work it started (measured).
+    const running = [...state.backgroundTasks.values()];
+    if (running.length) {
+      protocolWarnings.push(`${running.length} background task${running.length === 1 ? " was" : "s were"} still running when the turn ended and stopped with the agent: ${running.join("; ")}`);
+    }
     protocolWarnings.push(...settingWarnings);
     protocolWarnings.push(...contextWarnings);
     protocolWarnings.push(...frameWarnings);
