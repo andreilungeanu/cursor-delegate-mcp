@@ -475,7 +475,7 @@ test("a turn that ends on a question carries no warning about its closing words,
 test("a model id that carries settings of its own is refused", async () => {
   const { error, received } = await delegate({ model: "grok-4.7[fast=true]" }, say("done"));
   assert.equal(error.reason, "unknown-model");
-  assert.match(error.message, /pass the bare id/);
+  assert.match(error.message, /pass the bare id.* This agent offers: grok-4\.7, composer-2\.5\./);
   assert.deepEqual(models(received), []);
 });
 

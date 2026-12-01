@@ -226,14 +226,14 @@ async function applyConfig(client, sessionId, configId, value) {
 // With no model named: the default where the account offers it, else the model the session
 // opened on, so an account whose list lacks the default still runs.
 function chooseModel(client, model) {
+  const ids = (client?.sessionModels?.availableModels ?? []).map((m) => m?.modelId);
   if (model !== undefined && /[[\]]/.test(model)) {
-    throw makeError("unknown-model", `Unknown model ${JSON.stringify(model)}: pass the bare id, and its settings as effort, fast and context.`);
+    throw makeError("unknown-model", `Unknown model ${JSON.stringify(model)}: pass the bare id, and its settings as effort, fast and context.${ids.length ? ` This agent offers: ${ids.join(", ")}.` : ""}`);
   }
   if (model !== undefined) {
     assertKnownModel(client, model);
     return model;
   }
-  const ids = (client?.sessionModels?.availableModels ?? []).map((m) => m?.modelId);
   const current = client?.sessionModels?.currentModelId;
   return ids.length && !ids.includes(DEFAULT_MODEL) && typeof current === "string" && current ? current : DEFAULT_MODEL;
 }
