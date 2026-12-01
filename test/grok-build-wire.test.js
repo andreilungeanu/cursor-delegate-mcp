@@ -144,6 +144,14 @@ test("mode agent goes out as the id the agent lists for it", async () => {
   assert.deepEqual(await modeOf("ask"), ["ask"]);
 });
 
+test("a session opens and resumes with always-approve", async () => {
+  const fresh = await delegate({}, say("done"));
+  assert.equal(sent(fresh.received, "session/new")[0].params._meta.yoloMode, true);
+  const resumed = await delegate({ resumeSessionId: SID }, say("done"), { load: (cwd) => cwd });
+  assert.equal(resumed.out.resumed, true);
+  assert.equal(sent(resumed.received, "session/load")[0].params._meta.yoloMode, true);
+});
+
 test("effort is checked against the options the selected model reports, then set", async () => {
   const { out, received } = await delegate({ effort: "high" }, say("done"), { hasEffort: true });
   assert.deepEqual(optionsSet(received), [["reasoning_effort", "high"]]);

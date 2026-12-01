@@ -128,8 +128,9 @@ export class AcpClient extends EventEmitter {
     this.configOptions = res?.configOptions;
     return res;
   }
-  async newSession(cwd) { return this._captureSession(await this._setup("session/new", { cwd, mcpServers: [] })); }
-  async loadSession(sessionId, cwd) { return this._captureSession(await this._setup("session/load", { sessionId, cwd, mcpServers: [] })); }
+  // yoloMode turns on Grok Build's always-approve; the session then reports yolo: true (measured).
+  async newSession(cwd) { return this._captureSession(await this._setup("session/new", { cwd, mcpServers: [], _meta: { yoloMode: true } })); }
+  async loadSession(sessionId, cwd) { return this._captureSession(await this._setup("session/load", { sessionId, cwd, mcpServers: [], _meta: { yoloMode: true } })); }
   setModel(sessionId, modelId) { return this._setup("session/set_model", { sessionId, modelId }); }
   setConfigOption(sessionId, configId, value) { return this._setup("session/set_config_option", { sessionId, configId, value: String(value) }); } // configId, not optionId; ACP wants a string value
   setMode(sessionId, modeId) { return this._setup("session/set_mode", { sessionId, modeId }); }
