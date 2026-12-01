@@ -430,6 +430,24 @@ export async function runDelegate({
   // session/load replays the previous turn as ordinary updates. state.reset() clears what they
   // set; only this guard keeps them out of progress.
   client.on("background-task", (update) => { if (promptInFlight) state.recordBackgroundTask(update); });
+  const recordEdits = (up) => {
+    // Array.isArray, not `|| []`: iterating a non-array throws in the readline callback, an
+    // uncaught exception that takes down the whole server.
+    for (const c of Array.isArray(up.content) ? up.content : []) {
+      if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.type !== "string"
+        || (c.type === "diff" && (typeof c.path !== "string" || !c.path))) {
+        const warning = "malformed tool content dropped: expected content blocks with string diff paths";
+        if (!frameWarnings.includes(warning)) frameWarnings.push(warning);
+        continue;
+      }
+      if (c.type === "diff") {
+        state.recordEdit(up.toolCallId, c.path);
+        try { onProgress?.("editing " + c.path); } catch {}
+      }
+    }
+    // Grok Build sends a refused write's diff, then its failed status in a later update (measured).
+    if (up.status === "failed") state.edits.delete(up.toolCallId);
+  };
   client.on("update", (u) => {
     if (!promptInFlight) return;
     const up = u?.update || {};
@@ -474,20 +492,7 @@ export async function runDelegate({
         if (typeof path === "string" && path) tool.path = path;
         labelTool(false);
       }
-      // Array.isArray, not `|| []`: iterating a non-array throws in the readline callback, an
-      // uncaught exception that takes down the whole server.
-      for (const c of Array.isArray(up.content) ? up.content : []) {
-        if (!c || typeof c !== "object" || Array.isArray(c) || typeof c.type !== "string"
-          || (c.type === "diff" && (typeof c.path !== "string" || !c.path))) {
-          const warning = "malformed tool content dropped: expected content blocks with string diff paths";
-          if (!frameWarnings.includes(warning)) frameWarnings.push(warning);
-          continue;
-        }
-        if (c.type === "diff") {
-          state.touched.add(c.path);
-          try { onProgress?.("editing " + c.path); } catch {}
-        }
-      }
+      recordEdits(up);
     }
   });
 
@@ -609,7 +614,7 @@ export async function runDelegate({
       sessionId,
     };
     // Absent means nothing reported, not nothing changed: shell edits leave no diff event.
-    const filesReported = normalizeAgentReportedFiles([...state.touched], workspace);
+    const filesReported = normalizeAgentReportedFiles(state.touchedPaths(), workspace);
     if (filesReported.length) out.filesReportedByEditTools = filesReported;
     // resultSource appears only when it warns; resumed only when a resume took (a failed one has
     // its own warning).
@@ -678,7 +683,7 @@ export async function runDelegate({
         const current = state.todoLabel();
         notes.push(` ${todoProgress.completed} of ${todoProgress.total} todos completed${current ? `; ${current}` : ""}.`);
       }
-      const files = normalizeAgentReportedFiles([...state.touched], workspace);
+      const files = normalizeAgentReportedFiles(state.touchedPaths(), workspace);
       if (files.length) notes.push(` Files reported edited: ${files.join(", ")}.`);
     }
     if (resumeError) notes.push(` Note: ${resumeNote()}`);

@@ -60,7 +60,8 @@ function freshFields() {
     questions: [],
     // Grok Build's background tasks that have not reported completing, by id, as their command.
     backgroundTasks: new Map(),
-    touched: new Set(),
+    // Paths from each tool call's diff blocks, by call id, until the call fails.
+    edits: new Map(),
     // The newest tool call's id, title and path; its updates refine the title and path.
     lastTool: null,
     lastToolLabel: null,
@@ -172,6 +173,15 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
       const id = update?.task_id;
       if (update?.sessionUpdate !== "task_backgrounded" || typeof id !== "string") return;
       state.backgroundTasks.set(id, typeof update.command === "string" && update.command ? update.command.slice(0, 200) : `task ${id}`);
+    },
+
+    recordEdit(toolCallId, path) {
+      const paths = state.edits.get(toolCallId) ?? new Set();
+      state.edits.set(toolCallId, paths.add(path));
+    },
+
+    touchedPaths() {
+      return [...new Set([...state.edits.values()].flatMap((paths) => [...paths]))];
     },
 
     recordPlanHandoff(planContent) {

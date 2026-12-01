@@ -508,3 +508,19 @@ test("background tasks still running when the turn ends are named in a warning",
   const none = await delegate({}, turn(["t-build", "t-serve"]));
   assert.equal(none.out.protocolWarnings, undefined);
 });
+
+// Grok Build 2.0.6 sends a refused write's diff first and its failed status in a later update.
+test("a write the CLI refused is left out of the files reported, and a completed one is kept", async () => {
+  const write = (agent, id, file, status, rawOutput) => {
+    agent.update(SID, { sessionUpdate: "tool_call", toolCallId: id, title: "write" });
+    agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: id, kind: "edit", content: [{ type: "diff", path: path.join(workspace, file), newText: "x" }] });
+    agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: id, status, ...(rawOutput ? { rawOutput } : {}) });
+  };
+  const { out } = await delegate({ mode: "ask" }, (agent, done) => {
+    write(agent, "t-refused", "refused.txt", "failed", { rejected: true });
+    write(agent, "t-written", "written.txt", "completed");
+    agent.update(SID, message("done"));
+    done();
+  });
+  assert.deepEqual(out.filesReportedByEditTools, ["written.txt"]);
+});
