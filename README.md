@@ -47,7 +47,7 @@ Your agent writes the brief, Grok edits the files, and your agent reads the diff
 - 📦 **Clean, named results** — final answer and session id, plus the files the edit tools reported, and todo progress when work is left unfinished, returned as one compact JSON payload. Nothing to scrape.
 - ⏳ **Runs in the background, with MCP Tasks** — `delegate` serves the MCP Tasks extension (`io.modelcontextprotocol/tasks`), so a host that speaks it gets a task back once Grok has the prompt and the result when Grok finishes. In the main session of the interactive Claude Code CLI, you keep working and the result arrives as a task notification; calls from subagents wait for the result.
 - 🖼️ **Attach what prose can't point at** — `contextFiles` sends screenshots, mockups and other files along with the brief.
-- 🔋 **Runs on Cursor's usage pool** — Composer and Grok draw from the **Cursor Models usage pool**, separate from third-party model usage on [supported Cursor plans](https://cursor.com/help/models-and-usage/usage-limits), and separate from your host's chat quota.
+- 🔋 **Runs on Grok's usage pool** — Grok models draw from your **Grok plan's weekly usage** ([plans and usage](https://docs.x.ai/x-subscription/usage-limits)), separate from your host's chat quota.
 - 🤝 **Native plugins** — install into Claude Code, ChatGPT/Codex, Google Antigravity, or GitHub Copilot CLI and just say *"ask Grok"* or *"delegate this to Grok"*. The shared skill teaches your agent to write the brief and review the result.
 - 🩺 **Self-diagnosing** — a `doctor` tool that tells you exactly what's missing if setup isn't right.
 - 🔌 **Portable** — plain stdio MCP, so it runs anywhere: VS Code, JetBrains, Windsurf, Visual Studio, OpenCode, Antigravity, and more.
