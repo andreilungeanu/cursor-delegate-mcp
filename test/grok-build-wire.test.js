@@ -67,8 +67,9 @@ const elsewhere = await mkdtemp(path.join(tmpdir(), "cursor-grok-wire-other-"));
 // load answers session/load, by default as a missing session; hasEffort adds the effort option;
 // session replaces what session/new and session/load report; rows: null is an agent that takes no
 // settings in a model id; modelFails is the error every model selection gets; echoEffort is the
-// level the effort option reports whatever was set; reword refuses every id with settings in those words.
-async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, promptMeta, session = SESSION, rows = ROWS, modelFails, reword } = {}) {
+// level the effort option reports whatever was set; reword refuses every id with settings in those words,
+// and bareFails is the error the bare id then gets.
+async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, promptMeta, session = SESSION, rows = ROWS, modelFails, reword, bareFails } = {}) {
   const agent = await ScriptedAgent.listen();
   const env = { ...process.env, SCRIPTED_AGENT_PORT: String(agent.port) };
   const options = (model, effort = "medium") => [modelOption(model), ...(hasEffort ? [effortOption(effort)] : [])];
@@ -90,6 +91,7 @@ async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, p
         if (frame.params.configId === "model") {
           if (modelFails) return agent.fail(frame, modelFails.code, modelFails.message, modelFails.data);
           if (reworded(frame)) return agent.fail(frame, -32602, "Invalid params", reword);
+          if (bareFails) return agent.fail(frame, bareFails.code, bareFails.message, bareFails.data);
           return answerModel(agent, frame, rows, (model) => ({ configOptions: options(model) }));
         }
         if (hasEffort && frame.params.configId === "reasoning_effort") return agent.reply(frame, { configOptions: options(MODEL, echoEffort ?? frame.params.value) });
@@ -461,7 +463,17 @@ test("settings refused in words the bridge does not know are left out once the b
   assert.equal(unasked.out.protocolWarnings, undefined);
   const effort = await delegate({ effort: "high" }, say("done"), { reword });
   assert.equal(effort.error.reason, "effort-options-unavailable");
+  assert.match(effort.error.message, /refused composer-2\.5\[reasoning_effort=high,fast=false\] and accepted composer-2\.5 alone/);
   assert.deepEqual(sent(effort.received, "session/prompt"), []);
+});
+
+test("when the bare id is refused too, the first refusal is the error, and any other failure is its own", async () => {
+  const refused = await delegate({ fast: true }, say("done"), { reword: "settings not accepted here", bareFails: { code: -32602, message: "Invalid params", data: "model is busy" } });
+  assert.match(refused.error.message, /settings not accepted here/);
+  assert.deepEqual(sent(refused.received, "session/prompt"), []);
+  const broken = await delegate({ fast: true }, say("done"), { reword: "settings not accepted here", bareFails: { code: -32603, message: "Internal error", data: "disk full" } });
+  assert.equal(broken.error.code, -32603);
+  assert.match(broken.error.message, /disk full/);
 });
 
 test("a refused model selection that quotes no id is not taken for missing settings", async () => {

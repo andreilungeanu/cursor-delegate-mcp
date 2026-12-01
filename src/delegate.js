@@ -327,7 +327,8 @@ async function selectModel(client, sessionId, model, settings, selected) {
       if (!dropped.length) throw err;
       const effort = dropped.find((s) => s.name === EFFORT_SETTING);
       if (effort && name === undefined) {
-        throw makeError("effort-options-unavailable", `Cannot apply effort ${JSON.stringify(effort.value)} for ${JSON.stringify(model)}: the model lists no effort option and the agent refused it in the model id: ${detail}`);
+        const why = unread ? `the agent refused ${id} and accepted ${model} alone` : "the model lists no effort option and the agent refused it in the model id";
+        throw makeError("effort-options-unavailable", `Cannot apply effort ${JSON.stringify(effort.value)} for ${JSON.stringify(model)}: ${why}: ${detail}`);
       }
       if (effort) {
         throw makeError("invalid-effort", `Effort ${JSON.stringify(effort.value)} is not on offer for ${JSON.stringify(model)}: ${detail}. Omit effort or pass a value the account offers.`);
