@@ -442,7 +442,7 @@ export async function runDelegate({
   // session/load replays the previous turn as ordinary updates. state.reset() clears what they
   // set; only this guard keeps them out of progress.
   client.on("background-task", (update) => { if (promptInFlight) state.recordBackgroundTask(update); });
-  const recordEdits = (up) => {
+  const recordEdits = (up, quiet = false) => {
     // Array.isArray, not `|| []`: iterating a non-array throws in the readline callback, an
     // uncaught exception that takes down the whole server.
     for (const c of Array.isArray(up.content) ? up.content : []) {
@@ -454,7 +454,7 @@ export async function runDelegate({
       }
       if (c.type === "diff") {
         state.recordEdit(up.toolCallId, c.path);
-        try { onProgress?.("editing " + c.path); } catch {}
+        if (!quiet) { try { onProgress?.("editing " + c.path); } catch {} }
       }
     }
     // Grok Build sends a refused write's diff, then its failed status in a later update (measured).
@@ -466,7 +466,7 @@ export async function runDelegate({
     // A subagent's session reports on this connection under its own id (measured); of its
     // updates only the files it edits belong to the delegation.
     if (typeof u?.sessionId === "string" && u.sessionId !== sessionId) {
-      if (up.sessionUpdate === "tool_call_update") recordEdits(up);
+      if (up.sessionUpdate === "tool_call_update") recordEdits(up, true);
       return;
     }
     if (up.sessionUpdate === "plan") {

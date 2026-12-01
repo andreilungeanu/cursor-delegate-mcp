@@ -573,7 +573,7 @@ test("a subagent's session updates stay out of the turn, except the files it edi
   assert.equal(out.result, "main answer");
   assert.deepEqual(out.todoProgress, { total: 2, completed: 0, inProgress: 1, pending: 1 });
   assert.deepEqual(out.filesReportedByEditTools, ["sub.txt"]);
-  assert.ok(!progress.some((m) => m.includes("SUBAGENT TEXT") || m.includes("Write sub.txt")), JSON.stringify(progress));
+  assert.ok(!progress.some((m) => m.includes("SUBAGENT TEXT") || m.includes("sub.txt")), JSON.stringify(progress));
 });
 
 test("a session already on the model sends its plain id no second time when the agent takes no settings", async () => {
