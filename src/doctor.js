@@ -30,9 +30,10 @@ function isJsLauncher(command) {
 }
 
 /**
- * Runs the launcher with cliArgs in place of the acp subcommand, so a launcher prefix
- * ("node index.js acp") still reaches the agent; with no acp token, cliArgs go alone. Time-boxed:
- * doctor runs when delegation is already broken, and a launcher that never answers must not hang it.
+ * Runs the launcher with cliArgs in place of the ACP subcommand (`acp`, or `agent` through
+ * `stdio`), so a launcher prefix ("node index.js acp") still reaches the agent; with no such
+ * token, cliArgs go alone. Time-boxed: doctor runs when delegation is already broken, and a
+ * launcher that never answers must not hang it.
  * @param {{ command: string, args: string[], options?: any }} spawnSpec
  * @param {string[]} cliArgs
  * @param {number} timeoutMs
@@ -44,8 +45,9 @@ export function runAgentCli(spawnSpec, cliArgs, timeoutMs, { signal, registry = 
   const launcher = String(command || "").replace(/^["']|["']$/g, "");
   const isJsScript = isJsLauncher(launcher);
   const execCommand = isJsScript ? process.execPath : command;
-  const acpAt = Array.isArray(args) ? args.indexOf("acp") : -1;
-  const fullArgs = [...(acpAt > 0 ? args.slice(0, acpAt) : []), ...cliArgs];
+  const list = Array.isArray(args) ? args : [];
+  const acpAt = list.findIndex((arg, i) => arg === "acp" || (arg === "agent" && list.includes("stdio", i + 1)));
+  const fullArgs = [...(acpAt > 0 ? list.slice(0, acpAt) : []), ...cliArgs];
   const execArgs = isJsScript ? [launcher, ...fullArgs] : fullArgs;
   // Through a shell, a missing launcher still spawns (the shell does) and would read as found.
   if (options?.shell && !isJsScript && !commandExists(launcher, options.env)) return Promise.resolve({ found: false });
@@ -104,21 +106,34 @@ function parseJson(run) {
   try { return JSON.parse(run.stdout ?? ""); } catch { return null; }
 }
 
-/** `cursor-agent status` for the login and `about` for the plan and the latest CLI version. */
+// Grok Build 2.0.6 prints `grok 2.0.6 (945b2101f8a1, public 1.0.97) [unified]`.
+function isGrokBuild(version) {
+  return Number(/^grok (\d+)\./.exec(version)?.[1]) >= 2;
+}
+
+/** `grok whoami` for the login, `usage` for the plan and how much of it is used, `update --check` for a newer release. */
 async function probeAccount(spawnSpec, timeoutMs, opts) {
-  const [status, about] = await Promise.all([
-    runAgentCli(spawnSpec, ["status", "--format", "json"], timeoutMs, opts).then(parseJson),
-    runAgentCli(spawnSpec, ["about", "--format", "json"], timeoutMs, opts).then(parseJson),
+  const ask = (...cliArgs) => runAgentCli(spawnSpec, cliArgs, timeoutMs, opts).then(parseJson);
+  const [whoami, usage, update] = await Promise.all([
+    ask("whoami", "--format", "json"),
+    ask("usage", "--json"),
+    ask("update", "--check", "--json"),
   ]);
-  const signedIn = status?.isAuthenticated;
+  const signedIn = whoami?.isAuthenticated;
+  // Each field only in the type the CLI prints it, so a changed shape drops out instead of misleading.
+  const report = usage?.status === "ok" ? usage : undefined;
+  const used = {
+    ...(typeof report?.period === "string" && report.period ? { period: report.period } : {}),
+    ...(Number.isFinite(report?.usedPercent) ? { usedPercent: Math.round(report.usedPercent * 10) / 10 } : {}),
+    ...(typeof report?.resetsAt === "string" && report.resetsAt ? { resetsAt: report.resetsAt } : {}),
+  };
   return {
+    ...(Object.keys(used).length ? { usage: used } : {}),
     auth: {
       status: signedIn === true ? "ok" : signedIn === false ? "logged-out" : "unknown",
-      ...(typeof about?.subscriptionTier === "string" ? { plan: about.subscriptionTier } : {}),
+      ...(typeof usage?.plan === "string" ? { plan: usage.plan } : {}),
     },
-    // Both from about, so a version string format of its own does not read as an update.
-    latestVersion: typeof about?.latestVersion === "string" && typeof about?.cliVersion === "string"
-      && about.latestVersion !== about.cliVersion ? about.latestVersion : null,
+    latestVersion: update?.updateAvailable === true && typeof update.latestVersion === "string" ? update.latestVersion : null,
   };
 }
 
@@ -160,7 +175,8 @@ async function runDeepHandshake({ spawnSpec, clientFactory, workspace, timeoutMs
     await Promise.race([work, timeout, aborted]);
     const available = (client.sessionModels?.availableModels ?? []).map((m) => m?.modelId).filter((id) => typeof id === "string");
     return {
-      session: { ok: true, modes: (client.sessionModes?.availableModes ?? []).map((m) => m?.id).filter(Boolean) },
+      // Grok Build lists agent mode as `default`; reported under the name delegate's mode takes.
+      session: { ok: true, modes: [...new Set((client.sessionModes?.availableModes ?? []).map((m) => (m?.id === "default" ? "agent" : m?.id)).filter(Boolean))] },
       models: {
         default: DEFAULT_MODEL,
         // null when the agent listed nothing: delegate checks nothing then either.
@@ -217,13 +233,20 @@ export async function runDoctor({
   let auth = { status: "unknown" };
   /** @type {string | null} */
   let latestVersion = null;
+  let usage;
   if (!probe.found) {
-    warnings.push("cursor-agent not found. Install the Cursor CLI and run `cursor-agent login`.");
-  } else if (probe.version) {
-    ({ auth, latestVersion } = await probeAccount(spawnSpec, probeTimeoutMs, { signal }));
-    if (auth.status === "logged-out") warnings.push("cursor-agent is not logged in. Run `cursor-agent login`.");
+    warnings.push("grok not found. Install Grok Build and run `grok login`.");
+  } else if (!probe.version) {
+    warnings.push(`grok did not answer --version: ${probe.error}`);
+  } else if (!isGrokBuild(probe.version)) {
+    // No account command goes to another CLI: what `update` does there is unknown.
+    warnings.push(
+      `This release drives Grok Build 2.x; the launcher reported ${JSON.stringify(probe.version)}.`
+      + " Switch with `cursor-agent update --channel grok`, or install Grok Build from https://docs.grok.com/build/whats-new."
+    );
   } else {
-    warnings.push(`cursor-agent did not answer --version: ${probe.error}`);
+    ({ auth, latestVersion, usage } = await probeAccount(spawnSpec, probeTimeoutMs, { signal }));
+    if (auth.status === "logged-out") warnings.push("grok is not logged in. Run `grok login`.");
   }
 
   const agent = {
@@ -233,7 +256,7 @@ export async function runDoctor({
     ...(probe.error ? { error: probe.error } : {}),
     ...(latestVersion ? { latestVersion } : {}),
   };
-  if (agent.latestVersion) warnings.push(`cursor-agent ${agent.latestVersion} is available. Run \`cursor-agent update\`.`);
+  if (agent.latestVersion) warnings.push(`grok ${agent.latestVersion} is available. Run \`grok update\`.`);
 
   /** @type {Record<string, any>} */
   const out = {
@@ -246,6 +269,7 @@ export async function runDoctor({
     },
     agent,
     auth,
+    ...(usage ? { usage } : {}),
     workspace: describeWorkspace(workspace, warnings),
   };
   const set = ENV_KNOBS.filter((name) => env[name] !== undefined);
@@ -259,7 +283,7 @@ export async function runDoctor({
     if (models) {
       out.models = models;
       if (models.defaultAvailable === false) {
-        warnings.push(`The default model ${DEFAULT_MODEL} is not among the models this account offers; a delegation that names no model fails with unknown-model.`);
+        warnings.push(`The default model ${DEFAULT_MODEL} is not among the models this account offers; a delegation that names no model runs the one the session opens on.`);
       }
     }
   }

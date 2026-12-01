@@ -123,6 +123,8 @@ test("runDoctor keeps the launcher prefix before acp when probing the version", 
   assert.equal(await probe(process.execPath, [argvPath, "acp"]), '["--version"]', "the script runs, not node --version");
   assert.equal(await probe(process.execPath, [argvPath, "acp", "--trailing"]), '["--version"]', "what follows acp is dropped");
   assert.equal(await probe(argvPath, ["--stdio"]), '["--version"]', "with no acp token, --version alone");
+  assert.equal(await probe(process.execPath, [argvPath, "agent", "stdio"]), '["--version"]', "agent stdio is the subcommand too");
+  assert.equal(await probe(process.execPath, [argvPath, "agent", "--always-approve", "stdio"]), '["--version"]', "with agent options before the mode");
 });
 
 test("runDoctor probes through cmd.exe with a launcher path and arguments holding spaces", { skip: process.platform !== "win32" && "cmd.exe quoting" }, async () => {
@@ -366,33 +368,94 @@ const accountSpec = (mode) => ({ command: process.execPath, args: [ACCOUNT_STUB,
 test("runDoctor reads login and plan from the CLI, and no email", async () => {
   const out = await runDoctor({ spawnSpec: accountSpec("signed-in") });
   assert.deepEqual(out.auth, { status: "ok", plan: "Plus" });
+  assert.deepEqual(out.usage, { period: "weekly", usedPercent: 11.7, resetsAt: "2026-12-03T17:58:22Z" });
   assert.deepEqual(out.warnings, []);
   assert.equal("latestVersion" in out.agent, false);
   assert.doesNotMatch(JSON.stringify(out), /someone@example\.com/);
 });
 
+// Runs doctor on the account stub and returns the result with the commands the stub received.
+async function doctorCalls(mode) {
+  const dir = mkdtempSync(join(tmpdir(), "doctor-calls-"));
+  const log = join(dir, "calls.log");
+  try {
+    const spec = accountSpec(mode);
+    const out = await runDoctor({ spawnSpec: { ...spec, options: { ...spec.options, env: { ...process.env, ACCOUNT_STUB_LOG: log } } } });
+    return { out, calls: readFileSync(log, "utf8").trim().split("\n").sort() };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("runDoctor asks grok for its version, login, plan and update, each as its own command", async () => {
+  const { calls } = await doctorCalls("signed-in");
+  assert.deepEqual(calls, ["--version", "update --check --json", "usage --json", "whoami --format json"]);
+});
+
+test("runDoctor sends a launcher that is not Grok Build nothing but --version", async () => {
+  const { out, calls } = await doctorCalls("cursor-cli");
+  assert.deepEqual(calls, ["--version"]);
+  assert.deepEqual(out.auth, { status: "unknown" });
+});
+
+test("runDoctor leaves out a usage report the CLI marks failed", async () => {
+  const out = await runDoctor({ spawnSpec: accountSpec("usage-error") });
+  assert.equal(out.auth.status, "ok");
+  assert.equal("usage" in out, false);
+});
+
 test("runDoctor reports a logged-out CLI with what to run", async () => {
   const out = await runDoctor({ spawnSpec: accountSpec("logged-out") });
   assert.deepEqual(out.auth, { status: "logged-out" });
-  assert.ok(out.warnings.includes("cursor-agent is not logged in. Run `cursor-agent login`."));
+  assert.equal("usage" in out, false);
+  assert.ok(out.warnings.includes("grok is not logged in. Run `grok login`."));
 });
 
 test("runDoctor names a newer CLI release", async () => {
   const out = await runDoctor({ spawnSpec: accountSpec("outdated") });
-  assert.equal(out.agent.latestVersion, "2026.11.30-aaaaaaa");
-  assert.ok(out.warnings.includes("cursor-agent 2026.11.30-aaaaaaa is available. Run `cursor-agent update`."));
+  assert.equal(out.agent.latestVersion, "2.0.7");
+  assert.ok(out.warnings.includes("grok 2.0.7 is available. Run `grok update`."));
 });
 
-test("runDoctor reads login as unknown from a CLI that does not answer status", async () => {
-  const out = await runDoctor({ spawnSpec: stubSpawnSpec() });
+test("runDoctor reads login as unknown from a CLI that answers no account command", async () => {
+  const out = await runDoctor({ spawnSpec: accountSpec("version-only") });
   assert.deepEqual(out.auth, { status: "unknown" });
+  assert.equal("latestVersion" in out.agent, false);
   assert.deepEqual(out.warnings, []);
+});
+
+const VERSION_SAYS = fileURLToPath(new URL("./fixtures/version-says.mjs", import.meta.url));
+const NEEDS_GROK_BUILD = /^This release drives Grok Build 2\.x; the launcher reported /;
+
+test("runDoctor warns when the launcher is not Grok Build 2.x, naming what it reported", async () => {
+  for (const version of ["2026.11.22-e9042b2", "grok 1.0.97 (945b2101f8a1)", "fake-agent 2.0.0"]) {
+    const out = await runDoctor({ spawnSpec: { command: process.execPath, args: [VERSION_SAYS, version, "acp"], options: { shell: false } } });
+    assert.equal(out.agent.version, version);
+    const warning = out.warnings.find((w) => NEEDS_GROK_BUILD.test(w));
+    assert.ok(warning, `expected a Grok Build warning for ${version}, got ${JSON.stringify(out.warnings)}`);
+    assert.ok(warning.includes(JSON.stringify(version)), warning);
+    assert.match(warning, /cursor-agent update --channel grok/);
+    assert.match(warning, /https:\/\/docs\.grok\.com\/build\/whats-new/);
+  }
+});
+
+test("runDoctor accepts Grok Build 2.x and later without a warning", async () => {
+  for (const version of ["grok 2.0.6 (945b2101f8a1, public 1.0.97) [unified]", "grok 3.1.0", "grok 10.0.0 [unified]"]) {
+    const out = await runDoctor({ spawnSpec: { command: process.execPath, args: [VERSION_SAYS, version, "acp"], options: { shell: false } } });
+    assert.deepEqual(out.warnings, [], version);
+  }
 });
 
 test("runDoctor warns about a launcher it cannot find", async () => {
   const out = await runDoctor({ spawnSpec: { command: "nonexistent-agent-xyz-12345", args: ["acp"], options: {} } });
   assert.deepEqual(out.auth, { status: "unknown" });
-  assert.ok(out.warnings.some((w) => /not found/.test(w)));
+  assert.deepEqual(out.warnings, ["grok not found. Install Grok Build and run `grok login`."]);
+});
+
+test("runDoctor says when the launcher did not answer --version", async () => {
+  const failPath = fileURLToPath(new URL("./fixtures/version-exit-one.js", import.meta.url));
+  const out = await runDoctor({ spawnSpec: { command: failPath, args: ["acp"], options: { shell: false } } });
+  assert.deepEqual(out.warnings, ["grok did not answer --version: version probe exited 1"]);
 });
 
 test("runDoctor deep:true reports the models and modes the session offers", async () => {
@@ -404,14 +467,15 @@ test("runDoctor deep:true reports the models and modes the session offers", asyn
     },
     newSession: async function () {
       this.sessionModels = { currentModelId: "composer-2.5", availableModels: [{ modelId: "composer-2.5" }, { modelId: "claude-opus-4-8" }] };
-      this.sessionModes = { currentModeId: "agent", availableModes: [{ id: "agent" }, { id: "plan" }, { id: "ask" }] };
+      // As grok 2.0.6 lists them: agent mode under the id `default`.
+      this.sessionModes = { currentModeId: "default", availableModes: [{ id: "default" }, { id: "plan" }, { id: "ask" }] };
       return { sessionId: "s" };
     },
     stop: () => {},
   });
   const out = await runDoctor({
     deep: true,
-    spawnSpec: stubSpawnSpec(),
+    spawnSpec: accountSpec("version-only"),
     clientFactory,
     workspace: process.cwd(),
     getClientInfo: () => ({ capabilities: {}, version: {} }),

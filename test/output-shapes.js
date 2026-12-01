@@ -81,6 +81,7 @@ export const doctorOutputShape = {
   }).strict(),
   agent: z.object(doctorAgentShape).passthrough(),
   auth: z.object({ status: z.enum(["ok", "logged-out", "unknown"]), plan: z.string().optional() }).strict(),
+  usage: z.object({ period: z.string().optional(), usedPercent: z.number().optional(), resetsAt: z.string().optional() }).strict().optional(),
   workspace: z.object({ path: z.string(), exists: z.boolean(), isDirectory: z.boolean() }).strict(),
   env: z.record(z.string(), z.string()).optional(),
   warnings: z.array(z.string()),
