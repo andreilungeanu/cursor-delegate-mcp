@@ -23,6 +23,11 @@ export const delegateOutputShape = {
     cacheCreationTokens: z.number().optional(),
     reasoningTokens: z.number().optional(),
   }).strict().optional(),
+  questions: z.array(z.object({
+    question: z.string(),
+    options: z.array(z.string()),
+    multiSelect: z.boolean().optional(),
+  }).strict()).optional(),
   todos: z.array(z.object({
     content: z.string(),
     priority: z.enum(PLAN_PRIORITIES).optional(),

@@ -2,12 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequestRouter } from "../src/request-router.js";
 
-function harness({ onPlanHandoff } = {}) {
+function harness({ onPlanHandoff, onQuestions } = {}) {
   const responses = [];
   const router = createRequestRouter({
     respond: (id, result) => responses.push({ id, result }),
     respondError: (id, code, message) => responses.push({ id, error: { code, message } }),
     onPlanHandoff,
+    onQuestions,
   });
   return { router, responses };
 }
@@ -61,6 +62,16 @@ test("exit_plan_mode hands the plan to onPlanHandoff and is refused", async () =
   assert.equal(responses.length, 1);
   assert.equal(responses[0].id, 0);
   assert.equal(responses[0].error.code, -32601);
+});
+
+test("ask_user_question hands the questions to onQuestions and is answered as the user wanting to discuss them", async () => {
+  const seen = [];
+  const questions = [{ id: "q1", question: "Which?", options: [{ id: "a", label: "A" }] }];
+  const { router, responses } = harness({ onQuestions: (q) => seen.push(q) });
+  await router(1, "_x.ai/ask_user_question", { sessionId: "s", toolCallId: "t", questions, mode: "plan" });
+  assert.deepEqual(seen, [questions]);
+  assert.equal(responses.length, 1);
+  assert.deepEqual(responses[0].result, { outcome: "chat_about_this", partial_answers: {} });
 });
 
 test("unknown method fails safe with an error, never hangs", async () => {

@@ -56,6 +56,8 @@ function freshFields() {
     planEntries: [],
     // The plan Grok Build sends with its request to leave plan mode, in place of prose.
     planHandoff: undefined,
+    // What the agent asked through its question tool, which the bridge cannot answer.
+    questions: [],
     touched: new Set(),
     // The newest tool call's id, title and path; its updates refine the title and path.
     lastTool: null,
@@ -149,6 +151,18 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
       state.planEntries = entries;
       const label = state.todoLabel();
       if (label) { try { onProgress?.(label.slice(0, 200)); } catch {} }
+    },
+
+    recordQuestions(questions) {
+      for (const q of Array.isArray(questions) ? questions : []) {
+        if (typeof q?.question !== "string" || !q.question.trim()) continue;
+        // An agent that asks again in the same turn repeats itself; one copy is handed back.
+        if (state.questions.some((known) => known.question === q.question)) continue;
+        // An option's description, when the agent gives one, rides in the same string.
+        const options = (Array.isArray(q.options) ? q.options : []).filter((o) => typeof o?.label === "string")
+          .map((o) => (typeof o.description === "string" && o.description.trim() ? `${o.label} — ${o.description}` : o.label));
+        state.questions.push({ question: q.question, options, ...(q.multiSelect === true ? { multiSelect: true } : {}) });
+      }
     },
 
     recordPlanHandoff(planContent) {

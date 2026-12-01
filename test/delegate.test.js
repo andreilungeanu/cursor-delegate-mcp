@@ -2450,6 +2450,31 @@ function askingFactory(handler, payload, message = "done") {
   };
 }
 
+test("runDelegate reports each question with text, and the option labels that are strings", async () => {
+  const out = await runDelegate({
+    spec: "task", workspace: process.cwd(),
+    clientFactory: askingFactory("onQuestions", [
+      { id: "q1", question: "TOML or JSON?", options: [{ id: "a", label: "TOML", description: "" }, { id: "b", label: 7 }, null, { id: "c", label: "JSON", description: "what the CLI reads today" }] },
+      { id: "q2", question: "Which branch?", multiSelect: true },
+      { id: "q3", question: "   " },
+      { id: "q4", question: { text: "not a string" } },
+      null,
+    ]),
+  });
+  assert.deepEqual(out.questions, [
+    { question: "TOML or JSON?", options: ["TOML", "JSON — what the CLI reads today"] },
+    { question: "Which branch?", options: [], multiSelect: true },
+  ]);
+  assert.equal(out.protocolWarnings, undefined);
+});
+
+test("runDelegate omits questions when the request carries no question list", async () => {
+  for (const questions of [undefined, "which?", []]) {
+    const out = await runDelegate({ spec: "task", workspace: process.cwd(), clientFactory: askingFactory("onQuestions", questions) });
+    assert.equal(out.questions, undefined);
+  }
+});
+
 test("runDelegate keeps the agent's message as the result when the plan handed over is blank or not text", async () => {
   for (const planContent of [undefined, "  \n", { plan: "# Plan" }]) {
     const out = await runDelegate({

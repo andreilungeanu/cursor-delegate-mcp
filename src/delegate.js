@@ -357,7 +357,7 @@ export async function runDelegate({
   };
 
   const make = clientFactory || ((opts) => new AcpClient(opts));
-  const client = make({ onPlanHandoff: state.recordPlanHandoff });
+  const client = make({ onPlanHandoff: state.recordPlanHandoff, onQuestions: state.recordQuestions });
   const supervisor = new SessionSupervisor(client, { handshakeMs: shakeMs, hardCapMs: capMs });
   const onAbort = () => supervisor.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
@@ -551,14 +551,16 @@ export async function runDelegate({
       ? (state.sawToolCall ? "post-tool" : "tool-free-stream")
       : "none";
     const protocolWarnings = [];
+    // A turn that ended on the agent's question hands back; its closing words are optional.
+    const asked = state.questions.length > 0;
     if (!finalMessageAvailable && state.discardedResult) {
       result = state.discardedResult;
       resultSource = "pre-tool-fallback";
-      protocolWarnings.push(
+      if (!asked) protocolWarnings.push(
         "the agent ran a tool after its last message and never spoke again, so no final message closed the turn."
         + " result carries the last message before that tool call — it may be a preamble rather than the answer."
       );
-    } else if (!finalMessageAvailable) {
+    } else if (!finalMessageAvailable && !asked) {
       protocolWarnings.push("the agent ended the turn without emitting any message; result is empty.");
     }
     let stopReason;
@@ -592,6 +594,7 @@ export async function runDelegate({
     if (stopReason !== undefined) out.stopReason = stopReason;
     const usage = usageFrom(res);
     if (usage) out.usage = usage;
+    if (state.questions.length) out.questions = [...state.questions];
     if (resumeError) protocolWarnings.push(`resuming ${resumeSessionId} failed, started a fresh session: ${resumeError}`);
     protocolWarnings.push(...settingWarnings);
     protocolWarnings.push(...contextWarnings);

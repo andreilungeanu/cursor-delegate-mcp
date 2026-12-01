@@ -285,6 +285,25 @@ test("what the agent says after handing a plan over follows the plan in the resu
   assert.equal(out.result, `${PLAN}\n\nOne open question: which Node version?`);
 });
 
+test("a question the agent asks through _x.ai/ask_user_question is handed back for a resume to answer", async () => {
+  const questions = [{
+    id: "scope", question: "Should the README only document the script?", multiSelect: false,
+    options: [{ id: "readme_only", label: "README only", description: "" }, { id: "both", label: "README and hello.js", description: "" }],
+  }];
+  const { out, received } = await delegate({ mode: "plan" }, (agent, done) => {
+    agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-ask", title: "ask_user_question" });
+    ask(agent, 1, "_x.ai/ask_user_question", { sessionId: SID, toolCallId: "t-ask", questions, mode: "plan" }, () => {
+      agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-ask", status: "completed" });
+      agent.update(SID, message("What would you like to clarify?"));
+      done();
+    });
+  });
+  assert.equal(out.result, "What would you like to clarify?");
+  assert.deepEqual(out.questions, [{ question: "Should the README only document the script?", options: ["README only", "README and hello.js"] }]);
+  assert.equal(out.protocolWarnings, undefined);
+  assert.deepEqual(received.find((f) => f.id === 1 && !f.method).result, { outcome: "chat_about_this", partial_answers: {} });
+});
+
 test("the agent's plan updates come back as todos, the newest list winning", async () => {
   const entry = (content, status) => ({ content, priority: "medium", status });
   const { out } = await delegate({}, (agent, done) => {
@@ -397,6 +416,27 @@ test("an effort the model accepts and then reports otherwise comes back with a w
   const { out } = await delegate({ effort: "high" }, say("done"), { hasEffort: true, echoEffort: "low" });
   assert.deepEqual(out.effectiveEffort, { reasoning_effort: "low" });
   assert.deepEqual(out.protocolWarnings, ["effort high was not applied: the model reports low"]);
+});
+
+test("a turn that ends on a question carries no warning about its closing words, and one copy of a repeated question", async () => {
+  const questions = [{ id: "color", question: "Which color?", multiSelect: false, options: [{ id: "r", label: "Red", description: "" }] }];
+  const turn = (lead) => (agent, done) => {
+    if (lead) agent.update(SID, message(lead));
+    agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-ask", title: "ask_user_question" });
+    ask(agent, 1, "_x.ai/ask_user_question", { sessionId: SID, toolCallId: "t-ask", questions, mode: "default" }, () => {
+      ask(agent, 2, "_x.ai/ask_user_question", { sessionId: SID, toolCallId: "t-ask", questions, mode: "default" }, () => {
+        agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-ask", status: "completed" });
+        done();
+      });
+    });
+  };
+  const silent = await delegate({}, turn());
+  assert.deepEqual(silent.out.questions, [{ question: "Which color?", options: ["Red"] }]);
+  assert.equal(silent.out.result, "");
+  assert.equal(silent.out.protocolWarnings, undefined);
+  const led = await delegate({}, turn("Let me ask."));
+  assert.equal(led.out.result, "Let me ask.");
+  assert.equal(led.out.protocolWarnings, undefined);
 });
 
 test("a model id that carries settings of its own is refused", async () => {
