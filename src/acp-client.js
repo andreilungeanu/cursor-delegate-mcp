@@ -126,7 +126,7 @@ export class AcpClient extends EventEmitter {
 
   // Stashed for the unknown-model check and doctor deep, so neither needs a second handshake.
   async initialize() {
-    const res = await this._setup("initialize", { protocolVersion: 1, clientInfo: { name: "cursor-delegate-mcp", version: VERSION }, clientCapabilities: { _meta: { parameterizedModelPicker: true } } });
+    const res = await this._setup("initialize", { protocolVersion: 1, clientInfo: { name: "grok-delegate-mcp", version: VERSION }, clientCapabilities: { _meta: { parameterizedModelPicker: true } } });
     this.protocolVersion = res?.protocolVersion;
     this.agentCapabilities = res?.agentCapabilities;
     return res;

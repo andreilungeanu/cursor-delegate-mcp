@@ -52,12 +52,12 @@ test("client initializes, opens a session, prompts and emits updates", async () 
   client.on("update", (u) => updates.push(u));
   // The wire assertion below reads the flight recorder, which is opt-in and reads the flag when
   // start() builds the peer.
-  const prevTranscript = process.env.CURSOR_DELEGATE_TRANSCRIPT;
-  process.env.CURSOR_DELEGATE_TRANSCRIPT = "50";
+  const prevTranscript = process.env.GROK_DELEGATE_TRANSCRIPT;
+  process.env.GROK_DELEGATE_TRANSCRIPT = "50";
   try { await client.start(); }
   finally {
-    if (prevTranscript === undefined) delete process.env.CURSOR_DELEGATE_TRANSCRIPT;
-    else process.env.CURSOR_DELEGATE_TRANSCRIPT = prevTranscript;
+    if (prevTranscript === undefined) delete process.env.GROK_DELEGATE_TRANSCRIPT;
+    else process.env.GROK_DELEGATE_TRANSCRIPT = prevTranscript;
   }
   const caps = await client.initialize();
   assert.equal(caps.protocolVersion, 1);

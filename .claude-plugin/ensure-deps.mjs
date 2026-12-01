@@ -34,6 +34,6 @@ try {
     shell: win32,
   });
 } catch (err) {
-  console.error(`cursor-delegate-mcp: dependency install failed: ${err?.message || err}`);
+  console.error(`grok-delegate-mcp: dependency install failed: ${err?.message || err}`);
   process.exit(1);
 }

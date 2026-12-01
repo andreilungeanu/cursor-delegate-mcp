@@ -73,7 +73,7 @@ export const doctorModelsShape = {
 };
 
 export const doctorOutputShape = {
-  plugin: z.object({ name: z.literal("cursor-delegate-mcp"), version: z.string() }).strict(),
+  plugin: z.object({ name: z.literal("grok-delegate-mcp"), version: z.string() }).strict(),
   client: z.object({
     name: z.string().nullable(),
     version: z.string().nullable(),

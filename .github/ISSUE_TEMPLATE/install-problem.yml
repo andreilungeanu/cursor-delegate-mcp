@@ -36,10 +36,10 @@ body:
     validations:
       required: true
   - type: input
-    id: cursor
+    id: grok
     attributes:
-      label: Cursor CLI version
-      description: "Output of `cursor-agent --version`, and whether `cursor-agent login` succeeded."
+      label: Grok Build CLI version
+      description: "Output of `grok --version`, and whether `grok login` succeeded."
       placeholder: "2026.08.01 , logged in"
     validations:
       required: true

@@ -897,8 +897,8 @@ test("runDelegate joins streamed fragments into complete-sentence progress", asy
     msgChunk("rts next"),
   ]);
   assert.ok(progress.includes("thinking: checking the call sites in src/api."), "thought fragments joined at sentence boundary");
-  assert.ok(progress.includes("Cursor: Converting getUser to async now."), "message fragments joined at sentence boundary");
-  assert.ok(progress.includes("Cursor: Updating exports next"), "trailing buffer flushed at end of turn");
+  assert.ok(progress.includes("Grok: Converting getUser to async now."), "message fragments joined at sentence boundary");
+  assert.ok(progress.includes("Grok: Updating exports next"), "trailing buffer flushed at end of turn");
   assert.ok(!progress.some((m) => m.includes("asy") && !m.includes("async")), "no mid-word fragments emitted");
 });
 
@@ -917,9 +917,9 @@ test("runDelegate throttles progress: newest sentence wins, middle ones drop", a
     [msgChunk("First point. Second point. Third point. ")],
     { progressThrottleMs: 60000 },
   );
-  assert.ok(progress.includes("Cursor: First point."), "first sentence emits immediately");
-  assert.ok(!progress.includes("Cursor: Second point."), "throttled middle sentence is dropped");
-  assert.ok(progress.includes("Cursor: Third point."), "latest pending sentence flushes at end of turn");
+  assert.ok(progress.includes("Grok: First point."), "first sentence emits immediately");
+  assert.ok(!progress.includes("Grok: Second point."), "throttled middle sentence is dropped");
+  assert.ok(progress.includes("Grok: Third point."), "latest pending sentence flushes at end of turn");
 });
 
 test("runDelegate skips markdown structure in progress (tables, headings, fences, bullets)", async () => {
@@ -933,7 +933,7 @@ test("runDelegate skips markdown structure in progress (tables, headings, fences
   assert.ok(!progress.some((m) => m.includes("Privileged ops")), "table rows are not progress");
   assert.ok(!progress.some((m) => m.includes("Assessment")), "headings are not progress");
   assert.ok(!progress.some((m) => m.includes("bullet item")), "bullets are not progress");
-  assert.ok(progress.includes("Cursor: The build script downloads binaries without checksums."), "prose still flows through");
+  assert.ok(progress.includes("Grok: The build script downloads binaries without checksums."), "prose still flows through");
 });
 
 test("runDelegate includes the tool location in running: progress when present", async () => {
@@ -1584,7 +1584,7 @@ function failingPromptFactory() {
 }
 
 test("runDelegate leaves the ACP transcript out of the error by default", async () => {
-  delete process.env.CURSOR_DELEGATE_TRANSCRIPT;
+  delete process.env.GROK_DELEGATE_TRANSCRIPT;
   await assert.rejects(
     () => runDelegate({
       spec: "do the thing",
@@ -1600,8 +1600,8 @@ test("runDelegate leaves the ACP transcript out of the error by default", async 
   );
 });
 
-test("runDelegate appends the transcript when CURSOR_DELEGATE_TRANSCRIPT is set", async () => {
-  process.env.CURSOR_DELEGATE_TRANSCRIPT = "12";
+test("runDelegate appends the transcript when GROK_DELEGATE_TRANSCRIPT is set", async () => {
+  process.env.GROK_DELEGATE_TRANSCRIPT = "12";
   try {
     await assert.rejects(
       () => runDelegate({
@@ -1619,14 +1619,14 @@ test("runDelegate appends the transcript when CURSOR_DELEGATE_TRANSCRIPT is set"
       }
     );
   } finally {
-    delete process.env.CURSOR_DELEGATE_TRANSCRIPT;
+    delete process.env.GROK_DELEGATE_TRANSCRIPT;
   }
 });
 
 // The same variable is read twice — recording in jsonrpc.js, attachment here. A non-numeric
 // value must read as on at the default depth in both places, not on in one and off in the other.
-test("runDelegate appends the transcript when CURSOR_DELEGATE_TRANSCRIPT is a non-numeric string", async () => {
-  process.env.CURSOR_DELEGATE_TRANSCRIPT = "true";
+test("runDelegate appends the transcript when GROK_DELEGATE_TRANSCRIPT is a non-numeric string", async () => {
+  process.env.GROK_DELEGATE_TRANSCRIPT = "true";
   try {
     await assert.rejects(
       () => runDelegate({
@@ -1641,7 +1641,7 @@ test("runDelegate appends the transcript when CURSOR_DELEGATE_TRANSCRIPT is a no
       }
     );
   } finally {
-    delete process.env.CURSOR_DELEGATE_TRANSCRIPT;
+    delete process.env.GROK_DELEGATE_TRANSCRIPT;
   }
 });
 
@@ -1974,7 +1974,7 @@ test("hard-cap error reports todo progress, files touched and the resume id", as
       assert.match(err.message, /todo 2\/3: Create b2\.txt/);
       assert.match(err.message, /Files reported edited: b1\.txt/);
       assert.match(err.message, /Resume with resumeSessionId sess-forensics/);
-      assert.match(err.message, /raise CURSOR_DELEGATE_HARD_CAP_MS/);
+      assert.match(err.message, /raise GROK_DELEGATE_HARD_CAP_MS/);
       return true;
     }
   );
@@ -2053,7 +2053,7 @@ test("timeout forensics stay quiet when the agent tracked no todos", async () =>
     (err) => {
       assert.doesNotMatch(err.message, /todos completed/);
       assert.doesNotMatch(err.message, /Files reported edited/);
-      assert.match(err.message, /does not stream shell output/);
+      assert.match(err.message, /can emit nothing over ACP until it exits/);
       return true;
     }
   );
@@ -2142,7 +2142,7 @@ test("a stop that could not confirm the agent exited is a protocol warning on th
     spec: "task", workspace: process.cwd(),
     clientFactory: () => { const client = stubClient("sess-x"); client.stop = async () => false; return client; },
   });
-  assert.ok(out.protocolWarnings.some((w) => /could not confirm that cursor-agent and its processes exited/.test(w)), String(out.protocolWarnings));
+  assert.ok(out.protocolWarnings.some((w) => /could not confirm that it and its processes exited/.test(w)), String(out.protocolWarnings));
 });
 
 test("onPromptSent does not fire for a delegation whose model is rejected", async () => {
@@ -2245,14 +2245,14 @@ test("a diff replayed during session/load stays out of the resumed turn's report
 
 test("a non-positive hard cap falls back to the default instead of firing instantly", async () => {
   // Number("") is 0, so a blank env var would arm a zero-length deadline that fails every call.
-  const prev = process.env.CURSOR_DELEGATE_HARD_CAP_MS;
-  process.env.CURSOR_DELEGATE_HARD_CAP_MS = "0";
+  const prev = process.env.GROK_DELEGATE_HARD_CAP_MS;
+  process.env.GROK_DELEGATE_HARD_CAP_MS = "0";
   try {
     const out = await runDelegate({ workspace: process.cwd(), spec: "hi", clientFactory: thinkingFactory(), heartbeatMs: 0 });
     assert.equal(out.result, "done");
   } finally {
-    if (prev === undefined) delete process.env.CURSOR_DELEGATE_HARD_CAP_MS;
-    else process.env.CURSOR_DELEGATE_HARD_CAP_MS = prev;
+    if (prev === undefined) delete process.env.GROK_DELEGATE_HARD_CAP_MS;
+    else process.env.GROK_DELEGATE_HARD_CAP_MS = prev;
   }
 });
 
@@ -2304,8 +2304,8 @@ test("a delegation without a workspace is refused before anything is spawned", a
 
 test("a cancel that arrives before the prompt is sent stops the prompt from going out", async () => {
   let client;
-  const prev = process.env.CURSOR_DELEGATE_TRANSCRIPT;
-  process.env.CURSOR_DELEGATE_TRANSCRIPT = "50";
+  const prev = process.env.GROK_DELEGATE_TRANSCRIPT;
+  process.env.GROK_DELEGATE_TRANSCRIPT = "50";
   let out;
   let promptSent = false;
   try {
@@ -2316,8 +2316,8 @@ test("a cancel that arrives before the prompt is sent stops the prompt from goin
       onPromptSent: () => { promptSent = true; },
     });
   } finally {
-    if (prev === undefined) delete process.env.CURSOR_DELEGATE_TRANSCRIPT;
-    else process.env.CURSOR_DELEGATE_TRANSCRIPT = prev;
+    if (prev === undefined) delete process.env.GROK_DELEGATE_TRANSCRIPT;
+    else process.env.GROK_DELEGATE_TRANSCRIPT = prev;
   }
   const sent = client.peer.getLog().filter((e) => e.dir === "out").map((e) => JSON.parse(e.line).method);
   assert.ok(sent.includes("session/cancel"), JSON.stringify(sent));
@@ -2411,18 +2411,18 @@ test("an agent the stop could not confirm exited is reported", async () => {
   });
   assert.equal(stopsAtTurnEnd, 0, "the turn ends before its agent is stopped");
   assert.equal(stops, 1, "the agent is stopped once");
-  assert.ok(out.protocolWarnings?.some((w) => /\(pid 4242\) but could not confirm that cursor-agent and its processes exited/.test(w)), JSON.stringify(out.protocolWarnings));
+  assert.ok(out.protocolWarnings?.some((w) => /\(pid 4242\) but could not confirm that it and its processes exited/.test(w)), JSON.stringify(out.protocolWarnings));
   await assert.rejects(runDelegate({
     spec: "task", workspace: process.cwd(),
     clientFactory: factory(async () => { throw Object.assign(new Error("boom"), { code: -32603 }); }),
-  }), /could not confirm that cursor-agent and its processes exited/);
+  }), /could not confirm that it and its processes exited/);
 });
 
 // One case per note: the exit note (thrown before the session, the stop sees no exit), the resume
 // hint (thrown once the session is open), and the reason a JSON-RPC code gives.
 test("every note the bridge adds reaches the caller, whatever the agent's side threw", async () => {
   const cases = [
-    { at: "start", thrown: Object.freeze(Object.assign(new Error("boom"), { reason: "spawn-failed" })), exited: false, reason: "spawn-failed", notes: ["boom", "could not confirm that cursor-agent and its processes exited"] },
+    { at: "start", thrown: Object.freeze(Object.assign(new Error("boom"), { reason: "spawn-failed" })), exited: false, reason: "spawn-failed", notes: ["boom", "could not confirm that it and its processes exited"] },
     { at: "prompt", thrown: Object.freeze(new Error("boom")), notes: ["boom", "Resume with resumeSessionId sess-frozen"] },
     { at: "prompt", thrown: "a bare string", notes: ["a bare string", "Resume with resumeSessionId sess-frozen"] },
     { at: "setMode", thrown: Object.freeze(Object.assign(new Error("Invalid params"), { code: -32602 })), reason: "agent-error", code: -32602, notes: ["Invalid params", "Resume with resumeSessionId sess-frozen"] },

@@ -12,24 +12,24 @@ import { children } from "./proc.js";
 import { installSignalCleanup } from "./shutdown.js";
 import { TASKS_EXTENSION, createTaskStore, listsTasks, registerTaskHandlers, runAsTask } from "./tasks.js";
 
-const ICON_BASE = `https://raw.githubusercontent.com/andreilungeanu/cursor-delegate-mcp/v${VERSION}/assets`;
+const ICON_BASE = `https://raw.githubusercontent.com/andreilungeanu/grok-delegate-mcp/v${VERSION}/assets`;
 /** @type {Array<{ src: string, mimeType: string, sizes: string[], theme: "light" | "dark" }>} */
 const SERVER_ICONS = [
   { src: `${ICON_BASE}/logo-light.png`, mimeType: "image/png", sizes: ["1024x1024"], theme: "light" },
   { src: `${ICON_BASE}/logo-dark.png`, mimeType: "image/png", sizes: ["1024x1024"], theme: "dark" },
 ];
 const SERVER_INFO = {
-  name: "cursor-delegate-mcp",
-  title: "Cursor Delegate",
-  description: "Bring Cursor's CLI agent into your agent's council for second opinions, plans and edits.",
+  name: "grok-delegate-mcp",
+  title: "Grok Delegate",
+  description: "Bring the Grok Build CLI into your agent's council for second opinions, plans and edits.",
   version: VERSION,
-  websiteUrl: "https://github.com/andreilungeanu/cursor-delegate-mcp",
+  websiteUrl: "https://github.com/andreilungeanu/grok-delegate-mcp",
   icons: SERVER_ICONS,
 };
 
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 if (nodeMajor < 20) {
-  console.error(`cursor-delegate-mcp requires Node 20+ (found ${process.versions.node})`);
+  console.error(`grok-delegate-mcp requires Node 20+ (found ${process.versions.node})`);
   process.exit(1);
 }
 
@@ -61,7 +61,7 @@ const taskStore = createTaskStore();
 
 // Read at connect, so only what decides whether to delegate at all. Call-time facts belong on
 // the parameter descriptions.
-export const SERVER_INSTRUCTIONS = `Ask Cursor or hand it coding work through the delegate tool. Every permission the agent requests is auto-approved, in every mode. agent reaches any file the user account can; the CLI narrows ask and plan as the mode argument describes. Scope workspace tightly and review the git diff after every run — filesReportedByEditTools carries only what the agent's edit tools reported; the diff is authoritative.`;
+export const SERVER_INSTRUCTIONS = `Ask Grok or hand it coding work through the delegate tool. Every permission the agent requests is auto-approved, in every mode. agent reaches any file the user account can; the CLI narrows ask and plan as the mode argument describes. Scope workspace tightly and review the git diff after every run — filesReportedByEditTools carries only what the agent's edit tools reported; the diff is authoritative.`;
 
 // Strict: an unknown key is almost always a typo, and a dropped resumeSessionId starts a new session.
 export const delegateInputSchema = z.object({
@@ -72,7 +72,7 @@ export const delegateInputSchema = z.object({
   model: z.string().trim().min(1, "model must be a non-empty string").optional().describe(`Bare ACP family id, version included, such as ${DEFAULT_MODEL}. The ids on offer depend on the account; doctor deep:true lists them.`),
   fast: z.boolean().default(false).describe("Fast tier; higher cost — only when the user asks. Where the model or the account has none, the run goes on and protocolWarnings says so."),
   // Open string: a model's values are known only once it is selected, then validated live.
-  effort: z.string().trim().min(1).optional().describe("Exact reasoning-effort value for the selected model. Levels depend on the model and the account; one that is not on offer fails before the prompt. Pass only when the user asks for Cursor effort — the host's own reasoning setting is unrelated."),
+  effort: z.string().trim().min(1).optional().describe("Exact reasoning-effort value for the selected model. Levels depend on the model and the account; one that is not on offer fails before the prompt. Pass only when the user asks for Grok effort — the host's own reasoning setting is unrelated."),
   context: z.string().trim().min(1).optional().describe("Context window size as the model's label or a token count, such as 500k or 256000. Do not pass speculatively. Handled like fast when not on offer."),
   contextFiles: z.array(z.string()).optional().describe("Paths to attach instead of pasting contents into spec. Text becomes references the agent may open; images (png/jpg/gif/webp, <5MB) are sent inline. Relative paths resolve against workspace but are not limited to it. Skips are reported in protocolWarnings, never fatal."),
 }).strict();
@@ -197,11 +197,11 @@ export function buildServer({
     "delegate",
     {
       description:
-        `Ask cursor-agent a question or delegate coding work to it over ACP. Never shell out to cursor-agent — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions, or as prose in result — resume with resumeSessionId, the same mode and the answers in spec. Leave model (${DEFAULT_MODEL} where the account has it), fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
+        `Ask Grok Build a question or delegate coding work to it over ACP. Never shell out to grok — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions, or as prose in result — resume with resumeSessionId, the same mode and the answers in spec. Leave model (${DEFAULT_MODEL} where the account has it), fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
       inputSchema: delegateInputSchema,
-      title: "Delegate coding task to Cursor",
+      title: "Delegate coding task to Grok",
       annotations: {
-        title: "Delegate coding task to Cursor",
+        title: "Delegate coding task to Grok",
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: false,
@@ -228,9 +228,9 @@ export function buildServer({
         sessionId: z.string().trim().min(1, "sessionId must not be blank").describe("When delegate runs as an MCP task, its server-side task id works too."),
         force: z.boolean().default(false).describe("Kill the agent process if the turn is still running after a short grace period."),
       }).strict(),
-      title: "Cancel Cursor delegation",
+      title: "Cancel Grok delegation",
       annotations: {
-        title: "Cancel Cursor delegation",
+        title: "Cancel Grok delegation",
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: true,
@@ -278,7 +278,7 @@ export function buildServer({
     "doctor",
     {
       description:
-        "Diagnose cursor-agent, login, plan and workspace (default: server cwd); warnings lists what needs action. Run when delegation fails.",
+        "Diagnose the grok CLI, login, plan and workspace (default: server cwd); warnings lists what needs action. Run when delegation fails.",
       inputSchema: z.object({
         deep: z
           .boolean()
@@ -286,9 +286,9 @@ export function buildServer({
           .describe("Also open an ACP session: adds the models this account offers, the default model check, modes and the current model's options."),
         workspace: z.string().optional(),
       }).strict(),
-      title: "Diagnose Cursor delegation setup",
+      title: "Diagnose Grok delegation setup",
       annotations: {
-        title: "Diagnose Cursor delegation setup",
+        title: "Diagnose Grok delegation setup",
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,

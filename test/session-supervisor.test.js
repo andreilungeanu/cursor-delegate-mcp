@@ -102,7 +102,7 @@ test("a handshake timeout after session/new hands back the resumable session", a
       assert.match(err.message, /Resume with resumeSessionId sess-half-open/);
       assert.match(err.message, /Last ACP frame \d+s ago/);
       // No prompt was sent, so a slow shell command cannot be why the wire went quiet.
-      assert.doesNotMatch(err.message, /does not stream shell output/);
+      assert.doesNotMatch(err.message, /can emit nothing over ACP until it exits/);
       return true;
     }
   );
@@ -124,7 +124,7 @@ test("timeout errors name the last tool call and frame age", async () => {
     }),
     (err) => {
       assert.match(err.message, /Last ACP frame \d+s ago/);
-      assert.match(err.message, /does not stream shell output over ACP/);
+      assert.match(err.message, /can emit nothing over ACP until it exits/);
       return true;
     }
   );

@@ -1,14 +1,14 @@
 {
-  "name": "cursor-delegate-mcp",
+  "name": "grok-delegate-mcp",
   "interface": {
-    "displayName": "Cursor Delegate"
+    "displayName": "Grok Delegate"
   },
   "plugins": [
     {
-      "name": "cursor-delegate",
+      "name": "grok-delegate",
       "source": {
         "source": "url",
-        "url": "https://github.com/andreilungeanu/cursor-delegate-mcp.git",
+        "url": "https://github.com/andreilungeanu/grok-delegate-mcp.git",
         "ref": "v3.5.0"
       },
       "policy": {

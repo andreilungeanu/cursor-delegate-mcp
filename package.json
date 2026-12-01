@@ -1,23 +1,23 @@
 {
-  "name": "cursor-delegate-mcp",
+  "name": "grok-delegate-mcp",
   "version": "3.5.0",
-  "mcpName": "io.github.andreilungeanu/cursor-delegate-mcp",
+  "mcpName": "io.github.andreilungeanu/grok-delegate-mcp",
   "type": "module",
-  "description": "Turn your coding agent into a council: bring Composer and Grok into the conversation for second opinions, then hand them plans and edits. MCP server and plugin for Cursor's CLI agent.",
+  "description": "Turn your coding agent into a council: bring Grok and Composer into the conversation for second opinions, then hand them plans and edits. MCP server and plugin for the Grok Build CLI.",
   "license": "MIT",
   "author": "Andrei Lungeanu <andrei@lungeanu.ro>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andreilungeanu/cursor-delegate-mcp.git"
+    "url": "git+https://github.com/andreilungeanu/grok-delegate-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/andreilungeanu/cursor-delegate-mcp/issues"
+    "url": "https://github.com/andreilungeanu/grok-delegate-mcp/issues"
   },
-  "homepage": "https://github.com/andreilungeanu/cursor-delegate-mcp#readme",
+  "homepage": "https://github.com/andreilungeanu/grok-delegate-mcp#readme",
   "keywords": [
     "mcp",
-    "cursor",
-    "cursor-agent",
+    "grok",
+    "grok-build",
     "acp",
     "agent-client-protocol",
     "claude-code",
@@ -36,7 +36,7 @@
   ],
   "main": "src/server.js",
   "bin": {
-    "cursor-delegate-mcp": "src/server.js"
+    "grok-delegate-mcp": "src/server.js"
   },
   "engines": {
     "node": ">=20"

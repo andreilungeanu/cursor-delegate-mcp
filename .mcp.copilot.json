@@ -1,6 +1,6 @@
 {
-  "cursor-delegate": {
+  "grok-delegate": {
     "command": "npx",
-    "args": ["-y", "npm:cursor-delegate-mcp@3.5.0"]
+    "args": ["-y", "npm:grok-delegate-mcp@3.5.0"]
   }
 }

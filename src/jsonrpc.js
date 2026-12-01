@@ -3,12 +3,12 @@ import { makeError } from "./errors.js";
 
 const FRAME_CAP = 2048;
 
-// Depth for an unparseable CURSOR_DELEGATE_TRANSCRIPT; it bounds what lands in the caller's context.
+// Depth for an unparseable GROK_DELEGATE_TRANSCRIPT; it bounds what lands in the caller's context.
 const TRANSCRIPT_DEFAULT_FRAMES = 50;
 
-// Frames CURSOR_DELEGATE_TRANSCRIPT asks for: unset or blank is none, a number is the count
+// Frames GROK_DELEGATE_TRANSCRIPT asks for: unset or blank is none, a number is the count
 // (0 = none), anything else ("true", "yes") is on at the default depth.
-export function transcriptFrames(raw = process.env.CURSOR_DELEGATE_TRANSCRIPT) {
+export function transcriptFrames(raw = process.env.GROK_DELEGATE_TRANSCRIPT) {
   if (raw === undefined || raw.trim() === "") return 0;
   const n = Number(raw);
   if (!Number.isFinite(n)) return TRANSCRIPT_DEFAULT_FRAMES;

@@ -2,14 +2,15 @@
 
 ## What this plugin does
 
-`cursor-delegate-mcp` spawns **cursor-agent** in your workspace and **auto-approves every
+`grok-delegate-mcp` spawns **Grok Build** (`grok`) in your workspace and **auto-approves every
 permission it requests** over ACP, in every mode — `agent`, `plan` and `ask`. Each request is
 answered with the broadest allow option the agent offered (`allow_always`, else `allow_once`).
 
-`workspace` is the agent's working directory, and a run can reach outside it. `mode` is
-passed to the agent as an instruction, so `plan` and `ask` describe how it behaves rather
-than what it is permitted to do. Delegated tasks can create, modify, or delete files
-anywhere your user account can reach, and reach the network.
+`workspace` is the agent's working directory, and a run can reach outside it. In `ask` the
+CLI refuses shell commands and file writes. In `plan` it refuses its write tool outside the
+plan file, while shell commands still run and can change files. In `agent`, delegated tasks
+can create, modify, or delete files anywhere your user account can reach, and reach the
+network.
 
 Treat every `delegate` call like handing an engineer a shell on your machine. Your MCP host
 is the orchestrator: it should scope the brief, then review `filesReportedByEditTools` and
@@ -30,7 +31,7 @@ is authoritative.
 
 ## Reporting vulnerabilities
 
-If you find a security issue in this bridge (not in cursor-agent or an MCP host),
-please open a [GitHub Security Advisory](https://github.com/andreilungeanu/cursor-delegate-mcp/security/advisories/new)
+If you find a security issue in this bridge (not in Grok Build or an MCP host),
+please open a [GitHub Security Advisory](https://github.com/andreilungeanu/grok-delegate-mcp/security/advisories/new)
 or email the maintainer listed in `package.json` instead of filing a public issue with
 exploit details.

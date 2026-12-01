@@ -1,21 +1,22 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
-  "name": "cursor-delegate-mcp",
+  "name": "grok-delegate-mcp",
   "owner": {
     "name": "Andrei Lungeanu",
     "email": "andrei@lungeanu.ro"
   },
-  "description": "Marketplace hosting the Cursor Delegate plugin.",
+  "description": "Marketplace hosting the Grok Delegate plugin.",
   "plugins": [
     {
-      "name": "cursor-delegate",
+      "name": "grok-delegate",
       "source": "./",
-      "description": "Turn your agent into a council: ask Composer and Grok for second opinions, then hand them plans and edits.",
+      "description": "Turn your agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits.",
       "license": "MIT",
-      "keywords": ["mcp", "cursor", "acp", "claude-code", "codex", "copilot"]
+      "keywords": ["mcp", "grok", "acp", "claude-code", "codex", "copilot"]
     }
   ],
   "renames": {
-    "cursor-delegate-mcp": "cursor-delegate"
+    "cursor-delegate-mcp": "cursor-delegate",
+    "cursor-delegate": "grok-delegate"
   }
 }

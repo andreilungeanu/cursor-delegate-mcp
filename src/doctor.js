@@ -11,7 +11,7 @@ const HANDSHAKE_TIMEOUT_MS = 15_000;
 const PROBE_TIMEOUT_MS = 10_000;
 
 /** Reported when set: each changes how the agent is launched or how long a run may take. */
-const ENV_KNOBS = ["ACP_AGENT_COMMAND", "ACP_AGENT_ARGS", "CURSOR_DELEGATE_TRANSCRIPT", "CURSOR_DELEGATE_HANDSHAKE_MS", "CURSOR_DELEGATE_HARD_CAP_MS"];
+const ENV_KNOBS = ["ACP_AGENT_COMMAND", "ACP_AGENT_ARGS", "GROK_DELEGATE_TRANSCRIPT", "GROK_DELEGATE_HANDSHAKE_MS", "GROK_DELEGATE_HARD_CAP_MS"];
 
 function formatArg(value) {
   const s = String(value);
@@ -260,7 +260,7 @@ export async function runDoctor({
 
   /** @type {Record<string, any>} */
   const out = {
-    plugin: { name: "cursor-delegate-mcp", version: readVersion() },
+    plugin: { name: "grok-delegate-mcp", version: readVersion() },
     client: {
       name: version?.name ?? null,
       version: version?.version ?? null,

@@ -629,7 +629,7 @@ test("server advertises instructions, output schemas, and conservative tool anno
     // SDK 1.23.0 (the declared minimum) strips `theme` when parsing initialize; newer SDKs keep it.
     const registry = JSON.parse(readFileSync(new URL("../server.json", import.meta.url), "utf8"));
     const advertised = client.getServerVersion();
-    assert.equal(advertised.name, "cursor-delegate-mcp");
+    assert.equal(advertised.name, "grok-delegate-mcp");
     assert.equal(advertised.version, registry.version);
     assert.equal(advertised.icons.length, registry.icons.length);
     for (const [i, icon] of advertised.icons.entries()) {
@@ -1060,7 +1060,7 @@ test("doctor tool passes deep and client info through to runDoctor", async () =>
   const runDoctor = async (opts) => {
     captured = opts;
     return {
-      plugin: { name: "cursor-delegate-mcp", version: "test" },
+      plugin: { name: "grok-delegate-mcp", version: "test" },
       client: { name: "doctor-test-client", version: "9.9" },
       agent: { found: true, command: "cursor-agent acp", version: "fake-agent 2.0.0" },
       auth: { status: "ok" },

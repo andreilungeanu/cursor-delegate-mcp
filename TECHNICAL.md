@@ -4,9 +4,9 @@ Details for integrators and contributors. For a quick start, see [README.md](REA
 
 ## Architecture
 
-MCP host (orchestrator) → MCP `delegate` tool → this bridge → **cursor-agent** over ACP (stdio JSON-RPC).
+MCP host (orchestrator) → MCP `delegate` tool → this bridge → **Grok Build** (`grok agent stdio`) over ACP (stdio JSON-RPC).
 
-The bridge auto-approves every permission request and returns named fields (`sessionId`, `filesReportedByEditTools`, optional `plan` and `todos`) instead of scraping stdout.
+The bridge auto-approves every permission request and returns named fields (`sessionId`, `filesReportedByEditTools`, optional `todos`) instead of scraping stdout.
 
 ## `delegate` tool
 
@@ -41,9 +41,9 @@ nothing to report are left out. It makes no model call.
 | `agent.command` | Resolved launcher command line, with `ACP_AGENT_COMMAND` / `ACP_AGENT_ARGS` applied. |
 | `agent.version` | `--version` output, or `null`. `found: false` means it is not installed; `found: true` with a `null` version means it exists but did not answer — `agent.error` says why. |
 | `agent.error` | Present only when `version` is `null` on a launcher that does exist, e.g. the probe timed out or `--version` exited non-zero. |
-| `agent.latestVersion` | Present when `cursor-agent about` names a newer release than the installed one. |
-| `auth.status` | `ok`, `logged-out` or `unknown`, from `cursor-agent status`. Probed only when `--version` answered. |
-| `auth.plan` | Subscription tier from `cursor-agent about`. |
+| `agent.latestVersion` | Present when `grok update --check` names a newer release than the installed one. |
+| `auth.status` | `ok`, `logged-out` or `unknown`, from `grok whoami`. Probed only when `--version` answered as Grok Build 2.x. |
+| `auth.plan` | Plan from `grok usage`. |
 | `workspace` | `path` (the `workspace` argument, default the server's cwd), `exists`, `isDirectory`. |
 | `env` | The launcher and timeout variables that are set, by name. Absent when none is. |
 | `warnings` | One sentence per thing to act on: launcher missing or silent, not logged in, a newer CLI, a missing workspace, a failed handshake, a default model the account lacks. |
@@ -65,13 +65,11 @@ not fail the call.
 
 ## ACP behavior (verified)
 
-- **`parameterizedModelPicker`** in `initialize` enables standard-tier `composer-2.5` (`fast: false`). Without it, only the ~6× fast tier is offered.
-- Model: `session/set_model` when the session did not open on the requested model.
-  `session/set_config_option { configId: "fast", … }` unless the session opened on that model *and*
-  at that tier — the tier is persisted per model, so the opening snapshot describes the requested
-  model only when no `set_model` was needed. It is also sent whenever its reply is read: an
-  `effort` to validate, or the routable `default` id. An absent value reads as a mismatch and
-  sends. Two delegations on the same model and tier therefore send neither.
+- Model: selected through `session/set_config_option { configId: "model", … }`, whose reply lists
+  the model's options; `session/set_model` on an agent without that option. `fast`, `context`, and
+  an `effort` the model lists no option for, travel in the id as `model[setting=value,…]`, and
+  `fast=false` is always sent. A refused `fast` or `context` is left out and reported in
+  `protocolWarnings`; a refused `effort` fails the run.
 - `session/prompt` requires a content-block array `[{ type: "text", text }]`.
 - **Effort**: config option ids and values differ per model and are known only once one is
   selected. `effort` is matched exactly against the selected model's live options and sent under
@@ -85,10 +83,10 @@ not fail the call.
   not returned in the result. While a turn runs, a `still working — <elapsed>, last agent frame
   <age> ago, running: <tool>` heartbeat is emitted, with `todo i/n: …` when todos are tracked.
   After the hard cap, stopping the agent takes up to 10 s more.
-- `session/request_permission` → the broadest allow option by `kind` (`allow_always`, else `allow_once`); if neither is offered the request is answered `cancelled` rather than selecting a reject. `cursor/create_plan` → accepted/rejected by `mode` (`plan`/`ask` reject, `agent` accepts). `_x.ai/exit_plan_mode` (Grok Build) → answered with an error, which keeps the plan and ends the turn; its `planContent` becomes `result`, followed by any message the agent sends after it. `cursor/ask_question` is not implemented: cursor-agent never exposes AskQuestion over ACP and asks in prose instead.
+- `session/request_permission` → the broadest allow option by `kind` (`allow_always`, else `allow_once`); if neither is offered the request is answered `cancelled` rather than selecting a reject. `_x.ai/exit_plan_mode` (Grok Build) → answered with an error, which keeps the plan and ends the turn; its `planContent` becomes `result`, followed by any message the agent sends after it. `_x.ai/ask_user_question` → answered `chat_about_this`, which ends the turn; its questions become `questions`.
 - **Cross-process resume** via `session/load`; unknown ids fall back to a fresh session.
 - **`filesReportedByEditTools`**: built solely from ACP `diff` content blocks in `tool_call_update`; no git inference.
-- **Long runs**: when the client passes a progress token, the bridge sends a progress notification every 30 s and on agent activity. Copilot CLI restarts its 180 s tool-call timer on each notification, Claude Code its 30 min idle window, and MCP TypeScript SDK clients only with `resetTimeoutOnProgress`. Deadlines that ignore progress: Codex `tool_timeout_sec` (default 300 s), Antigravity `timeoutSeconds` (default 180 s), Claude Code `MCP_TOOL_TIMEOUT` (default about 28 h). The Codex plugin sets `tool_timeout_sec` to 21660 s, so a `CURSOR_DELEGATE_HARD_CAP_MS` above 6 h 1 min still ends at Codex's deadline. The Antigravity plugin likewise sets `timeoutSeconds` to 21660 s. Child exit fails fast with stderr.
+- **Long runs**: when the client passes a progress token, the bridge sends a progress notification every 30 s and on agent activity. Copilot CLI restarts its 180 s tool-call timer on each notification, Claude Code its 30 min idle window, and MCP TypeScript SDK clients only with `resetTimeoutOnProgress`. Deadlines that ignore progress: Codex `tool_timeout_sec` (default 300 s), Antigravity `timeoutSeconds` (default 180 s), Claude Code `MCP_TOOL_TIMEOUT` (default about 28 h). The Codex plugin sets `tool_timeout_sec` to 21660 s, so a `GROK_DELEGATE_HARD_CAP_MS` above 6 h 1 min still ends at Codex's deadline. The Antigravity plugin likewise sets `timeoutSeconds` to 21660 s. Child exit fails fast with stderr.
 
 ## Environment variables
 
@@ -96,9 +94,9 @@ not fail the call.
 | -------- | ----------- |
 | `ACP_AGENT_COMMAND` | Override agent launcher command. |
 | `ACP_AGENT_ARGS` | Override agent launcher args. |
-| `CURSOR_DELEGATE_TRANSCRIPT` | Frames of raw ACP transcript to append to failure messages; unset = none. Contains prompts, tool inputs/outputs and agent messages — use it only when debugging the bridge itself. |
-| `CURSOR_DELEGATE_HANDSHAKE_MS` | Handshake deadline (default 60 s). |
-| `CURSOR_DELEGATE_HARD_CAP_MS` | Absolute delegation cap (default 6 h). |
+| `GROK_DELEGATE_TRANSCRIPT` | Frames of raw ACP transcript to append to failure messages; unset = none. Contains prompts, tool inputs/outputs and agent messages — use it only when debugging the bridge itself. |
+| `GROK_DELEGATE_HANDSHAKE_MS` | Handshake deadline (default 60 s). |
+| `GROK_DELEGATE_HARD_CAP_MS` | Absolute delegation cap (default 6 h). |
 | `ACP_E2E` | Set to `1` to run live e2e tests locally. |
 
 ## Source layout
@@ -108,9 +106,9 @@ not fail the call.
 | `src/server.js` | MCP server (`delegate`, `cancel`, `doctor`). |
 | `src/delegate.js` | One delegation lifecycle. |
 | `src/acp-client.js` | ACP client. |
-| `src/request-router.js` | Permission, plan and todo routing. |
+| `src/request-router.js` | Permission, plan hand-off and question routing. |
 | `src/jsonrpc.js` | NDJSON JSON-RPC peer. |
-| `src/spawn.js` | `cursor-agent acp` launcher resolution. |
+| `src/spawn.js` | `grok agent stdio` launcher resolution. |
 | `src/session-supervisor.js` | Handshake and hard-cap timeouts. |
 | `src/agent-reported-files.js` | Path normalization for `filesReportedByEditTools`. |
 | `src/doctor.js` | Diagnostics. |
@@ -140,10 +138,10 @@ claude plugin validate .
 
 ## Publishing (maintainers)
 
-1. Public repo: [andreilungeanu/cursor-delegate-mcp](https://github.com/andreilungeanu/cursor-delegate-mcp)
+1. Public repo: [andreilungeanu/grok-delegate-mcp](https://github.com/andreilungeanu/grok-delegate-mcp)
 2. Keep the package, lockfile, all plugin/marketplace manifests, and npm launcher pins synchronized.
 3. Run the Codex plugin validator, `claude plugin validate .`, `npm test`, and `npm run test:pack`.
 4. Complete the maintainer release gate, kept locally with the release checklist.
 5. Tag the release and publish npm before publishing version-pinned plugin catalogs.
 
-Optional discovery: OpenAI and GitHub plugin directories, the Claude community marketplace, MCP directories, and GitHub topics (`mcp`, `cursor`, `codex`, `copilot`, `claude-code`, `agent-client-protocol`).
+Optional discovery: OpenAI and GitHub plugin directories, the Claude community marketplace, MCP directories, and GitHub topics (`mcp`, `grok`, `codex`, `copilot`, `claude-code`, `agent-client-protocol`).

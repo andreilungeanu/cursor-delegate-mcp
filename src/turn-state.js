@@ -76,7 +76,7 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
   const state = {
     ...freshFields(),
     thoughts: progressStream("thinking: ", onProgress, progressThrottleMs),
-    messages: progressStream("Cursor: ", onProgress, progressThrottleMs),
+    messages: progressStream("Grok: ", onProgress, progressThrottleMs),
 
     reset() {
       Object.assign(state, freshFields());

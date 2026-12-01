@@ -24,9 +24,9 @@ body:
     attributes:
       label: OS
   - type: input
-    id: cursor
+    id: grok
     attributes:
-      label: Cursor CLI version
+      label: Grok Build CLI version
   - type: dropdown
     id: install-time
     attributes:

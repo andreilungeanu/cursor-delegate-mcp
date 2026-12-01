@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const npmCli = process.env.npm_execpath;
 assert.ok(npmCli, "run this smoke test through npm so npm_execpath is available");
 const runNpm = (args, options) => execFileSync(process.execPath, [npmCli, ...args], options);
-const temp = mkdtempSync(join(tmpdir(), "cursor-delegate-pack-"));
+const temp = mkdtempSync(join(tmpdir(), "grok-delegate-pack-"));
 
 try {
   const packResult = JSON.parse(runNpm(
@@ -26,7 +26,7 @@ try {
     { cwd: temp, stdio: "inherit" }
   );
 
-  const installed = join(temp, "node_modules", "cursor-delegate-mcp");
+  const installed = join(temp, "node_modules", "grok-delegate-mcp");
   for (const rel of [
     "src/server.js",
     "README.md",

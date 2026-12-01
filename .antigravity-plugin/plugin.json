@@ -1,22 +1,22 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "delegate-to-cursor",
-  "displayName": "Delegate to Cursor",
+  "name": "delegate-to-grok",
+  "displayName": "Delegate to Grok",
   "version": "3.5.0",
-  "description": "Turn your coding agent into a council: ask Composer and Grok for second opinions, then hand them plans and edits run by Cursor's CLI agent.",
+  "description": "Turn your coding agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits run by the Grok Build CLI.",
   "logo": "assets/logo-light.png",
   "suggestedPrompts": [
-    "Delegate this implementation to Cursor and review the diff.",
-    "Ask Cursor to draft a plan for this change.",
-    "Ask Cursor what it thinks about this approach."
+    "Delegate this implementation to Grok and review the diff.",
+    "Ask Grok to draft a plan for this change.",
+    "Ask Grok what it thinks about this approach."
   ],
   "author": {
     "name": "Andrei Lungeanu",
     "email": "andrei@lungeanu.ro",
     "url": "https://github.com/andreilungeanu"
   },
-  "homepage": "https://github.com/andreilungeanu/cursor-delegate-mcp",
-  "repository": "https://github.com/andreilungeanu/cursor-delegate-mcp",
+  "homepage": "https://github.com/andreilungeanu/grok-delegate-mcp",
+  "repository": "https://github.com/andreilungeanu/grok-delegate-mcp",
   "license": "MIT",
-  "keywords": ["mcp", "cursor", "antigravity", "delegation", "coding-agent"]
+  "keywords": ["mcp", "grok", "antigravity", "delegation", "coding-agent"]
 }

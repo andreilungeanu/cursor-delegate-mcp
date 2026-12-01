@@ -1,38 +1,38 @@
 {
-  "name": "cursor-delegate",
+  "name": "grok-delegate",
   "version": "3.5.0",
-  "description": "Turn your agent into a council: ask Composer and Grok for second opinions, then hand them plans and edits.",
+  "description": "Turn your agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits.",
   "author": {
     "name": "Andrei Lungeanu",
     "email": "andrei@lungeanu.ro",
     "url": "https://github.com/andreilungeanu"
   },
-  "homepage": "https://github.com/andreilungeanu/cursor-delegate-mcp",
-  "repository": "https://github.com/andreilungeanu/cursor-delegate-mcp",
+  "homepage": "https://github.com/andreilungeanu/grok-delegate-mcp",
+  "repository": "https://github.com/andreilungeanu/grok-delegate-mcp",
   "license": "MIT",
-  "keywords": ["mcp", "cursor", "codex", "delegation", "coding-agent"],
+  "keywords": ["mcp", "grok", "codex", "delegation", "coding-agent"],
   "skills": "./skills/",
   "mcpServers": {
-    "cursor-delegate": {
+    "grok-delegate": {
       "command": "npx",
-      "args": ["-y", "npm:cursor-delegate-mcp@3.5.0"],
+      "args": ["-y", "npm:grok-delegate-mcp@3.5.0"],
       "tool_timeout_sec": 21660
     }
   },
   "interface": {
-    "displayName": "Cursor Delegate",
-    "shortDescription": "Delegate coding to Cursor",
-    "longDescription": "Plan and orchestrate in ChatGPT or Codex, delegate local implementation to Cursor's CLI agent, then review structured results and changed files.",
+    "displayName": "Grok Delegate",
+    "shortDescription": "Delegate coding to Grok",
+    "longDescription": "Plan and orchestrate in ChatGPT or Codex, delegate local implementation to the Grok Build CLI, then review structured results and changed files.",
     "developerName": "Andrei Lungeanu",
     "category": "Developer Tools",
     "capabilities": ["Read", "Write"],
-    "websiteURL": "https://github.com/andreilungeanu/cursor-delegate-mcp",
-    "privacyPolicyURL": "https://github.com/andreilungeanu/cursor-delegate-mcp/blob/main/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/andreilungeanu/cursor-delegate-mcp/blob/main/TERMS.md",
+    "websiteURL": "https://github.com/andreilungeanu/grok-delegate-mcp",
+    "privacyPolicyURL": "https://github.com/andreilungeanu/grok-delegate-mcp/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/andreilungeanu/grok-delegate-mcp/blob/main/TERMS.md",
     "defaultPrompt": [
-      "Delegate this implementation to Cursor and review the diff.",
-      "Ask Cursor to draft a plan for this change.",
-      "Ask Cursor a question about this code, then review the git diff — every mode can edit files."
+      "Delegate this implementation to Grok and review the diff.",
+      "Ask Grok to draft a plan for this change.",
+      "Ask Grok what it thinks about this approach."
     ],
     "brandColor": "#0FB8C5",
     "composerIcon": "./assets/logo-light.png",

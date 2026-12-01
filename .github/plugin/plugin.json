@@ -1,17 +1,17 @@
 {
-  "name": "cursor-delegate",
+  "name": "grok-delegate",
   "version": "3.5.0",
-  "description": "Turn your agent into a council: ask Composer and Grok for second opinions, then hand them plans and edits.",
+  "description": "Turn your agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits.",
   "author": {
     "name": "Andrei Lungeanu",
     "email": "andrei@lungeanu.ro",
     "url": "https://github.com/andreilungeanu"
   },
-  "homepage": "https://github.com/andreilungeanu/cursor-delegate-mcp",
-  "repository": "https://github.com/andreilungeanu/cursor-delegate-mcp",
+  "homepage": "https://github.com/andreilungeanu/grok-delegate-mcp",
+  "repository": "https://github.com/andreilungeanu/grok-delegate-mcp",
   "license": "MIT",
   "logo": "assets/logo-light.png",
-  "keywords": ["mcp", "cursor", "copilot", "delegation", "coding-agent"],
+  "keywords": ["mcp", "grok", "copilot", "delegation", "coding-agent"],
   "skills": "./skills/",
   "mcpServers": "./.mcp.copilot.json"
 }

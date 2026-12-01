@@ -363,8 +363,8 @@ export async function runDelegate({
   assertWorkspace(workspace);
   assertSpec(spec);
   const promptText = spec;
-  const capMs = hardCapMs ?? timeoutMs ?? envMs("CURSOR_DELEGATE_HARD_CAP_MS", DEFAULT_HARD_CAP_MS);
-  const shakeMs = handshakeMs ?? envMs("CURSOR_DELEGATE_HANDSHAKE_MS", DEFAULT_HANDSHAKE_MS);
+  const capMs = hardCapMs ?? timeoutMs ?? envMs("GROK_DELEGATE_HARD_CAP_MS", DEFAULT_HARD_CAP_MS);
+  const shakeMs = handshakeMs ?? envMs("GROK_DELEGATE_HANDSHAKE_MS", DEFAULT_HANDSHAKE_MS);
   const state = makeTurnState({ onProgress, progressThrottleMs });
 
   // ACP bounds priority and status. An entry without text is dropped and a value outside the
@@ -698,8 +698,8 @@ export async function runDelegate({
     // config value included, not just the stalls.
     if (sessionId) notes.push(` Resume with resumeSessionId ${sessionId}.`);
     if (isTimeout) {
-      notes.push(" cursor-agent does not stream shell output over ACP, so a long-running command emits"
-        + " nothing until it exits. Split the command, run it in the background and poll, or raise CURSOR_DELEGATE_HARD_CAP_MS.");
+      notes.push(" A long-running command can emit nothing over ACP until it exits."
+        + " Split the command, run it in the background and poll, or raise GROK_DELEGATE_HARD_CAP_MS.");
     }
     // Opt-in: raw frames add nothing actionable to the caller's context beyond the forensics
     // above; they help only someone debugging the bridge.
@@ -721,7 +721,7 @@ export async function runDelegate({
     const exited = await client.stop();
     if (exited === false) {
       const pid = client.child?.pid;
-      const note = `the bridge stopped cursor-agent${pid ? ` (pid ${pid})` : ""} but could not confirm that cursor-agent and its processes exited; they may still be running.`;
+      const note = `the bridge stopped the agent${pid ? ` (pid ${pid})` : ""} but could not confirm that it and its processes exited; they may still be running.`;
       if (failure) failure.notes.push(` Note: ${note}`);
       else if (out) (out.protocolWarnings ??= []).push(note);
     }

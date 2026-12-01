@@ -14,15 +14,15 @@ import { DEFAULT_HARD_CAP_MS } from "../src/session-supervisor.js";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const read = (rel) => JSON.parse(readFileSync(resolve(ROOT, rel), "utf8"));
 const pkg = read("package.json");
-const pin = `cursor-delegate-mcp@${pkg.version}`;
+const pin = `grok-delegate-mcp@${pkg.version}`;
 // Copilot and Antigravity install this whole repository as the plugin and spawn its server
 // there. `npx -y <pin>` in that folder matches the pin to this package.json, finds no
 // node_modules/.bin, and the server never starts. An npm alias spec has no package name, so npx
 // skips the local match and fetches the exact pinned version.
 const npxPin = `npm:${pin}`;
-const pluginName = "cursor-delegate";
-const serverName = "cursor-delegate";
-const marketplaceName = "cursor-delegate-mcp";
+const pluginName = "grok-delegate";
+const serverName = "grok-delegate";
+const marketplaceName = "grok-delegate-mcp";
 
 test("Codex plugin manifest references real portable components", () => {
   const manifestPath = resolve(ROOT, ".codex-plugin/plugin.json");
@@ -70,7 +70,7 @@ test("Codex interface metadata uses accepted manifest fields", () => {
 
 test("Antigravity plugin manifest and MCP config reference real files and outlast the bridge hard cap", () => {
   const manifest = read(".antigravity-plugin/plugin.json");
-  assert.equal(manifest.name, "delegate-to-cursor");
+  assert.equal(manifest.name, "delegate-to-grok");
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
 
   const logo = resolve(ROOT, manifest.logo);
@@ -116,7 +116,7 @@ test("Antigravity plugin manifest uses accepted schema fields", () => {
 
   // Marketplace submission requires `agy plugin validate --strict` to pass and a name and
   // displayName that do not lead with "Antigravity", "Gemini", "Claude", or "Cursor". Only this
-  // manifest carries the Antigravity name; the other hosts keep `cursor-delegate`.
+  // manifest carries the Antigravity name; the other hosts keep `grok-delegate`.
   for (const value of [manifest.name, manifest.displayName]) {
     assert.doesNotMatch(value, /^(antigravity|gemini|claude|cursor)/i, `${value} leads with a reserved name`);
   }
@@ -178,11 +178,18 @@ test("Claude plugin launches bundled code and bootstraps its runtime dependencie
   assert.deepEqual(server.args, ["${CLAUDE_PLUGIN_ROOT}/src/server.js"]);
 
   const listed = new Set(marketplace.plugins.map((entry) => entry.name));
-  for (const [from, to] of Object.entries(marketplace.renames)) {
+  // Claude Code follows a chain of renames from the oldest name.
+  const lastName = (name, seen = new Set()) => {
+    assert.ok(!seen.has(name), `rename chain loops at ${name}`);
+    return name in marketplace.renames && marketplace.renames[name] !== null ? lastName(marketplace.renames[name], seen.add(name)) : name;
+  };
+  for (const from of Object.keys(marketplace.renames)) {
     assert.ok(!listed.has(from), `renamed-from ${from} must not still be a plugin entry`);
-    assert.ok(to === null || listed.has(to), `rename ${from} must terminate at null or a listed plugin`);
+    const to = lastName(from);
+    assert.ok(marketplace.renames[to] === null || listed.has(to), `rename ${from} must terminate at null or a listed plugin`);
   }
-  assert.equal(marketplace.renames["cursor-delegate-mcp"], pluginName);
+  assert.equal(lastName("cursor-delegate-mcp"), pluginName);
+  assert.equal(lastName("cursor-delegate"), pluginName);
 
   const hooks = read(".claude-plugin/hooks.json");
   const command = hooks.hooks.SessionStart[0].hooks[0].command;
@@ -191,7 +198,7 @@ test("Claude plugin launches bundled code and bootstraps its runtime dependencie
 });
 
 test("no command shares a skill's name", () => {
-  // Claude Code lists both as /cursor-delegate:<name> and loads the command, so the
+  // Claude Code lists both as /grok-delegate:<name> and loads the command, so the
   // skill's workflow never reaches the caller.
   for (const name of readdirSync(resolve(ROOT, "skills"))) {
     assert.ok(!existsSync(resolve(ROOT, "commands", `${name}.md`)), `commands/${name}.md hides skills/${name}`);

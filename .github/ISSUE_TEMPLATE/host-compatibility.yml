@@ -24,7 +24,7 @@ body:
   - type: input
     id: product-version
     attributes:
-      label: cursor-delegate-mcp version
+      label: grok-delegate-mcp version
       placeholder: "1.18.0"
     validations:
       required: true
@@ -33,7 +33,7 @@ body:
     attributes:
       label: What worked
       options:
-        - label: "`doctor` reported client identity and detected the Cursor agent"
+        - label: "`doctor` reported client identity and detected the Grok Build agent"
         - label: "`ask` mode returned an answer"
         - label: "`plan` mode returned a structured plan object"
         - label: "I reviewed the git diff after `ask`/`plan` — every mode can edit files"

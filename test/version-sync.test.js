@@ -25,14 +25,14 @@ test("package and plugin manifest versions stay in sync", () => {
   assert.equal(registry.version, pkg.version);
   assert.equal(registry.packages[0].version, pkg.version);
 
-  const pin = `cursor-delegate-mcp@${pkg.version}`;
+  const pin = `grok-delegate-mcp@${pkg.version}`;
   assert.ok(JSON.stringify(read("../.mcp.copilot.json")).includes(pin), `../.mcp.copilot.json must pin ${pin}`);
   assert.ok(JSON.stringify(manifests[1].mcpServers).includes(pin), "Codex inline MCP config must pin the package version");
   assert.ok(JSON.stringify(read("../mcp_config.json")).includes(pin), `../mcp_config.json must pin ${pin}`);
 
   const iconTag = `/v${pkg.version}/assets/`;
   for (const icon of registry.icons) {
-    assert.match(icon.src, new RegExp(`^https://raw\\.githubusercontent\\.com/andreilungeanu/cursor-delegate-mcp${iconTag}`));
+    assert.match(icon.src, new RegExp(`^https://raw\\.githubusercontent\\.com/andreilungeanu/grok-delegate-mcp${iconTag}`));
     assert.ok(icon.src.length <= 255, "registry Icon.src maxLength is 255");
   }
   assert.deepEqual(

@@ -1,18 +1,18 @@
-# Cursor Delegate
+# Grok Delegate
 
 **Turn your coding agent into a council. Bring Composer and Grok into the conversation, then hand them the work.**
 
-[![npm version](https://img.shields.io/npm/v/cursor-delegate-mcp)](https://www.npmjs.com/package/cursor-delegate-mcp)
-[![npm downloads](https://img.shields.io/npm/dt/cursor-delegate-mcp)](https://www.npmjs.com/package/cursor-delegate-mcp)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-listed-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=cursor-delegate&version=latest)
-[![cursor-delegate-mcp MCP server](https://glama.ai/mcp/servers/andreilungeanu/cursor-delegate-mcp/badges/score.svg)](https://glama.ai/mcp/servers/andreilungeanu/cursor-delegate-mcp)
-[![node](https://img.shields.io/node/v/cursor-delegate-mcp)](https://nodejs.org)
+[![npm version](https://img.shields.io/npm/v/grok-delegate-mcp)](https://www.npmjs.com/package/grok-delegate-mcp)
+[![npm downloads](https://img.shields.io/npm/dt/grok-delegate-mcp)](https://www.npmjs.com/package/grok-delegate-mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-listed-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=grok-delegate&version=latest)
+[![grok-delegate-mcp MCP server](https://glama.ai/mcp/servers/andreilungeanu/grok-delegate-mcp/badges/score.svg)](https://glama.ai/mcp/servers/andreilungeanu/grok-delegate-mcp)
+[![node](https://img.shields.io/node/v/grok-delegate-mcp)](https://nodejs.org)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![tests](https://github.com/andreilungeanu/cursor-delegate-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/andreilungeanu/cursor-delegate-mcp/actions/workflows/test.yml)
+[![tests](https://github.com/andreilungeanu/grok-delegate-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/andreilungeanu/grok-delegate-mcp/actions/workflows/test.yml)
 
-<img src="assets/logo-light.png" alt="Cursor Delegate logo" width="105" align="left" hspace="15">
+<img src="assets/logo-light.png" alt="Grok Delegate logo" width="105" align="left" hspace="15">
 
-Cursor Delegate is the MCP bridge to **Cursor's CLI agent**. From Claude Code, ChatGPT/Codex, Copilot or any MCP client, your agent can ask Composer or Grok for a second opinion, put one question to several models at once, or hand Cursor a plan to build, and get a structured result back from each call.
+Grok Delegate is the MCP bridge to **the Grok Build CLI**. From Claude Code, ChatGPT/Codex, Copilot or any MCP client, your agent can ask Composer or Grok for a second opinion, put one question to several models at once, or hand Grok a plan to build, and get a structured result back from each call.
 
 <br clear="left">
 
@@ -22,7 +22,7 @@ Cursor Delegate is the MCP bridge to **Cursor's CLI agent**. From Claude Code, C
 
 > Ask Grok what it thinks about moving the session store to SQLite.
 
-Cursor reads the repo and answers in `ask` mode, and your agent sets that answer beside its own. You see where the two disagree before you choose a direction.
+Grok reads the repo and answers in `ask` mode, and your agent sets that answer beside its own. You see where the two disagree before you choose a direction.
 
 Ask several at once, and your agent sends each the same brief in parallel, compares the answers, and checks the claims that matter:
 
@@ -32,27 +32,27 @@ With [Codex Delegate](https://github.com/andreilungeanu/codex-delegate-mcp) or [
 
 ## 🛠️ Hand off the work
 
-> Delegate to Cursor: migrate src/api from callbacks to async/await and update the tests. Plan it first.
+> Delegate to Grok: migrate src/api from callbacks to async/await and update the tests. Plan it first.
 
-Your agent writes the brief, Cursor edits the files, and your agent reads the diff and runs the tests before it reports back.
+Your agent writes the brief, Grok edits the files, and your agent reads the diff and runs the tests before it reports back.
 
-- 📋 **Plan, approve, build** — `plan` mode returns Cursor's plan; once you approve, the same session implements it.
-- 💬 **No stalled runs** — when Cursor needs a decision, it ends the turn and returns the question as a normal result. Your agent answers by resuming the same session.
+- 📋 **Plan, approve, build** — `plan` mode returns Grok's plan; once you approve, the same session implements it.
+- 💬 **No stalled runs** — when Grok needs a decision, it ends the turn and returns the question as a normal result. Your agent answers by resuming the same session.
 - 🧵 **Resume, even on another model** — follow up in the same session with `resumeSessionId`; `effectiveModel` tells you when a different model served the turn.
 
 ![You and your agent plan and review; the MCP delegate tool hands the brief to cursor-agent (Composer 2.5), which implements and edits your workspace; a clean result comes back with what changed, which files, and the plan, for your agent to review](assets/flow.png)
 
 ## Features
 
-- 📦 **Clean, named results** — final answer and session id, plus the files the edit tools reported, the plan, and todo progress when work is left unfinished, returned as one compact JSON payload. Nothing to scrape.
-- ⏳ **Runs in the background, with MCP Tasks** — `delegate` serves the MCP Tasks extension (`io.modelcontextprotocol/tasks`), so a host that speaks it gets a task back once Cursor has the prompt and the result when Cursor finishes. In the main session of the interactive Claude Code CLI, you keep working and the result arrives as a task notification; calls from subagents wait for the result.
+- 📦 **Clean, named results** — final answer and session id, plus the files the edit tools reported, and todo progress when work is left unfinished, returned as one compact JSON payload. Nothing to scrape.
+- ⏳ **Runs in the background, with MCP Tasks** — `delegate` serves the MCP Tasks extension (`io.modelcontextprotocol/tasks`), so a host that speaks it gets a task back once Grok has the prompt and the result when Grok finishes. In the main session of the interactive Claude Code CLI, you keep working and the result arrives as a task notification; calls from subagents wait for the result.
 - 🖼️ **Attach what prose can't point at** — `contextFiles` sends screenshots, mockups and other files along with the brief.
 - 🔋 **Runs on Cursor's usage pool** — Composer and Grok draw from the **Cursor Models usage pool**, separate from third-party model usage on [supported Cursor plans](https://cursor.com/help/models-and-usage/usage-limits), and separate from your host's chat quota.
-- 🤝 **Native plugins** — install into Claude Code, ChatGPT/Codex, Google Antigravity, or GitHub Copilot CLI and just say *"ask Cursor"* or *"delegate this to Cursor"*. The shared skill teaches your agent to write the brief and review the result.
+- 🤝 **Native plugins** — install into Claude Code, ChatGPT/Codex, Google Antigravity, or GitHub Copilot CLI and just say *"ask Grok"* or *"delegate this to Grok"*. The shared skill teaches your agent to write the brief and review the result.
 - 🩺 **Self-diagnosing** — a `doctor` tool that tells you exactly what's missing if setup isn't right.
 - 🔌 **Portable** — plain stdio MCP, so it runs anywhere: VS Code, JetBrains, Windsurf, Visual Studio, OpenCode, Antigravity, and more.
 
-`plan` and `ask` are instructions to the agent, and `workspace` is its working directory — [Security](SECURITY.md) and the [delegate reference](skills/delegate/reference.md) spell out what the bridge enforces and what it reports back.
+`workspace` is the agent's working directory, not a limit, and the CLI narrows what `ask` and `plan` may do — [Security](SECURITY.md) and the [delegate reference](skills/delegate/reference.md) spell out what the bridge enforces and what it reports back.
 
 ![Delegate result payload](assets/result-json.png)
 
@@ -65,50 +65,50 @@ Each plugin works on its own, and they are built to work together. Install the o
 ![A terminal recording of Claude Code asking Gemini Neon, Codex Sol and Grok 4.7 why a repo prints "today 0": three delegate calls run as background tasks, the answers come back, and Claude lists where the models agree and where they differ; Codex then builds the chosen fix on the same thread, and Claude confirms the new test fails on the old code and all four tests pass](assets/council.gif)
 
 - [Codex Delegate](https://github.com/andreilungeanu/codex-delegate-mcp) — the OpenAI Codex CLI: GPT-6.2 Sol, GPT-6.2 Astra and the other Codex models
-- **Cursor Delegate** (this one) — Cursor's CLI agent: Grok 4.7, Composer 2.5
+- **Grok Delegate** (this one) — the Grok Build CLI: Grok 4.7, Composer 2.5
 - [Antigravity Delegate](https://github.com/andreilungeanu/agy-delegate-mcp) — Google Antigravity's CLI: Gemini 4 Neon, Carbon and Hydrogen
 
 Model names are examples; each CLI offers what your account includes.
 
 ## Install
 
-You need [Node.js 20+](https://nodejs.org/) and the [Cursor CLI](https://cursor.com/docs/cli/overview), logged in (`cursor-agent login`).
+You need [Node.js 20+](https://nodejs.org/) and [Grok Build](https://docs.grok.com/build/whats-new), signed in (`grok login`).
 
 ### Claude Code
 
 ```shell
-/plugin marketplace add andreilungeanu/cursor-delegate-mcp
-/plugin install cursor-delegate@cursor-delegate-mcp
+/plugin marketplace add andreilungeanu/grok-delegate-mcp
+/plugin install grok-delegate@grok-delegate-mcp
 ```
 
 Then just ask:
 
-> Delegate to Cursor: migrate src/api from callbacks to async/await and update the tests, then walk me through what changed.
+> Delegate to Grok: migrate src/api from callbacks to async/await and update the tests, then walk me through what changed.
 
-That's the whole loop — Claude writes the brief, Cursor grinds through the files, Claude walks you through the diff.
+That's the whole loop — Claude writes the brief, Grok grinds through the files, Claude walks you through the diff.
 
 ### ChatGPT desktop / Codex
 
 ```shell
-codex plugin marketplace add andreilungeanu/cursor-delegate-mcp
-codex plugin add cursor-delegate@cursor-delegate-mcp
+codex plugin marketplace add andreilungeanu/grok-delegate-mcp
+codex plugin add grok-delegate@grok-delegate-mcp
 ```
 
 ### Google Antigravity
 
 ```shell
-agy plugin install https://github.com/andreilungeanu/cursor-delegate-mcp
+agy plugin install https://github.com/andreilungeanu/grok-delegate-mcp
 ```
 
-Restart the Antigravity app to load it. If you added `cursor-delegate` to `mcp_config.json` by hand, remove that entry.
+Restart the Antigravity app to load it. If you added `grok-delegate` to `mcp_config.json` by hand, remove that entry.
 
 Without the CLI, use the manual config under [Client-specific config locations](#client-specific-config-locations).
 
 ### GitHub Copilot CLI
 
 ```shell
-copilot plugin marketplace add andreilungeanu/cursor-delegate-mcp
-copilot plugin install cursor-delegate@cursor-delegate-mcp
+copilot plugin marketplace add andreilungeanu/grok-delegate-mcp
+copilot plugin install grok-delegate@grok-delegate-mcp
 ```
 
 ### Any other MCP client
@@ -116,9 +116,9 @@ copilot plugin install cursor-delegate@cursor-delegate-mcp
 ```json
 {
   "mcpServers": {
-    "cursor-delegate": {
+    "grok-delegate": {
       "command": "npx",
-      "args": ["-y", "cursor-delegate-mcp"]
+      "args": ["-y", "grok-delegate-mcp"]
     }
   }
 }
@@ -129,18 +129,18 @@ copilot plugin install cursor-delegate@cursor-delegate-mcp
 <details>
 <summary><strong>VS Code</strong> — one-click install, or <code>.vscode/mcp.json</code></summary>
 
-[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=cursor-delegate&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22cursor-delegate-mcp%22%5D%7D)
-[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_server-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=cursor-delegate&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22cursor-delegate-mcp%22%5D%7D&quality=insiders)
+[![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_server-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=grok-delegate&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22grok-delegate-mcp%22%5D%7D)
+[![Install in VS Code Insiders](https://img.shields.io/badge/VS_Code_Insiders-Install_server-24bfa5?style=flat-square&logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=grok-delegate&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22grok-delegate-mcp%22%5D%7D&quality=insiders)
 
 Or add it manually:
 
 ```json
 {
   "servers": {
-    "cursor-delegate": {
+    "grok-delegate": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "cursor-delegate-mcp"]
+      "args": ["-y", "grok-delegate-mcp"]
     }
   }
 }
@@ -153,7 +153,7 @@ Or run **Chat: Install Plugin From Source** with this repository's URL.
 <details>
 <summary><strong>JetBrains AI Assistant</strong> — Settings → Tools → AI Assistant → MCP</summary>
 
-Under **Settings → Tools → AI Assistant → Model Context Protocol (MCP)**, add a server with command `npx` and arguments `-y cursor-delegate-mcp`.
+Under **Settings → Tools → AI Assistant → Model Context Protocol (MCP)**, add a server with command `npx` and arguments `-y grok-delegate-mcp`.
 
 </details>
 
@@ -180,9 +180,9 @@ OpenCode does **not** use `mcpServers`. Local servers go under `mcp`, with `type
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "cursor-delegate": {
+    "grok-delegate": {
       "type": "local",
-      "command": ["npx", "-y", "cursor-delegate-mcp"],
+      "command": ["npx", "-y", "grok-delegate-mcp"],
       "enabled": true
     }
   }
@@ -197,9 +197,9 @@ OpenCode does **not** use `mcpServers`. Local servers go under `mcp`, with `type
 ```json
 {
   "mcpServers": {
-    "cursor-delegate": {
+    "grok-delegate": {
       "command": "npx",
-      "args": ["-y", "cursor-delegate-mcp"],
+      "args": ["-y", "grok-delegate-mcp"],
       "timeoutSeconds": 21660,
       "tools": { "delegate": { "background": "always" } }
     }
@@ -219,7 +219,7 @@ Same `mcpServers` block as the generic snippet above. Workspace file wins when b
 <details>
 <summary><strong>Kilo Code</strong> — <code>kilo.jsonc</code> (<code>mcp</code> key, not <code>mcpServers</code>)</summary>
 
-Same shape as OpenCode: `type: "local"` and `command` as one array. In the VS Code extension: **Settings → MCP → Add Server → Local (stdio)**. On Windows, if `npx` is not found, use command `cmd` with arguments `/c`, `npx`, `-y`, `cursor-delegate-mcp`.
+Same shape as OpenCode: `type: "local"` and `command` as one array. In the VS Code extension: **Settings → MCP → Add Server → Local (stdio)**. On Windows, if `npx` is not found, use command `cmd` with arguments `/c`, `npx`, `-y`, `grok-delegate-mcp`.
 
 </details>
 
