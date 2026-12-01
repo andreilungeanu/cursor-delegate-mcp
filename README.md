@@ -44,7 +44,7 @@ Your agent writes the brief, Grok edits the files, and your agent reads the diff
 
 ## Features
 
-- 📦 **Clean, named results** — final answer and session id, plus the files the edit tools reported, and todo progress when work is left unfinished, returned as one compact JSON payload. Nothing to scrape.
+- 📦 **Clean, named results** — final answer and session id, plus the files the edit tools reported, the turn's token counts, and todo progress when Grok tracked todos, returned as one compact JSON payload. Nothing to scrape.
 - ⏳ **Runs in the background, with MCP Tasks** — `delegate` serves the MCP Tasks extension (`io.modelcontextprotocol/tasks`), so a host that speaks it gets a task back once Grok has the prompt and the result when Grok finishes. In the main session of the interactive Claude Code CLI, you keep working and the result arrives as a task notification; calls from subagents wait for the result.
 - 🖼️ **Attach what prose can't point at** — `contextFiles` sends screenshots, mockups and other files along with the brief.
 - 🔋 **Runs on Grok's usage pool** — Grok models draw from your **Grok plan's weekly usage** ([plans and usage](https://docs.x.ai/x-subscription/usage-limits)), separate from your host's chat quota.
