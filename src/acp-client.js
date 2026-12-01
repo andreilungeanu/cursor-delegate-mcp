@@ -33,15 +33,20 @@ function wireClosed(phase) {
 export class AcpClient extends EventEmitter {
   /**
    * @param {{
-   *   spawnSpec?: { command: string, args: string[], options?: object },
+   *   spawnSpec?: { command: string, args: string[], options?: { env?: NodeJS.ProcessEnv, [key: string]: any } },
+   *   agentEnv?: Record<string, string>,
    *   onPlanHandoff?: (planContent: any) => void,
    *   onQuestions?: (questions: any) => void,
    *   registry?: import("./proc.js").ChildRegistry,
    * }} [opts]
    */
-  constructor({ spawnSpec, onPlanHandoff, onQuestions, registry = children } = {}) {
+  constructor({ spawnSpec, agentEnv, onPlanHandoff, onQuestions, registry = children } = {}) {
     super();
-    this.spawnSpec = spawnSpec || resolveAcpSpawn();
+    const spec = spawnSpec || resolveAcpSpawn();
+    // agentEnv: variables for this agent process alone, over the spec's environment.
+    this.spawnSpec = agentEnv
+      ? { ...spec, options: { ...spec.options, env: { ...(spec.options?.env ?? process.env), ...agentEnv } } }
+      : spec;
     this.registry = registry;
     /** @type {any} */
     this._child = null;

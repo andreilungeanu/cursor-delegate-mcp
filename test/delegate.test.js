@@ -2525,3 +2525,17 @@ test("runDelegate resumes when the agent reports no folder, or the workspace und
     assert.equal(out.resumed, true);
   }
 });
+
+test("runDelegate turns the agent's subagents off in plan and ask, and leaves them on in agent mode", async () => {
+  const envOf = async (mode) => {
+    let env;
+    await runDelegate({
+      spec: "task", mode, workspace: process.cwd(),
+      clientFactory: (opts) => { env = opts.agentEnv; return stubClient("sess-env"); },
+    });
+    return env;
+  };
+  assert.deepEqual(await envOf("plan"), { GROK_SUBAGENTS: "0" });
+  assert.deepEqual(await envOf("ask"), { GROK_SUBAGENTS: "0" });
+  assert.equal(await envOf("agent"), undefined);
+});

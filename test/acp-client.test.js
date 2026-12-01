@@ -395,3 +395,17 @@ test("the exit error carries the whole of stderr, not a tail of it", async () =>
   assert.ok(err.message.includes(marker), "the front of stderr must survive into the exit error");
   assert.ok(err.message.length > 2000, `the whole of stderr must be carried, got ${err.message.length} chars`);
 });
+
+// Real spawn with the client's own spawn options: the child reports the variables it got.
+test("agentEnv reaches the agent's environment on top of the spawn spec's", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const client = new AcpClient({
+    spawnSpec: { command: process.execPath, args: [], options: { shell: false, env: { ...process.env, KEPT_FROM_SPEC: "yes" } } },
+    agentEnv: { GROK_SUBAGENTS: "0" },
+  });
+  const script = "console.log(JSON.stringify([process.env.GROK_SUBAGENTS ?? null, process.env.KEPT_FROM_SPEC ?? null]))";
+  const out = spawnSync(process.execPath, ["-e", script], { ...client.spawnSpec.options, encoding: "utf8" });
+  assert.deepEqual(JSON.parse(out.stdout), ["0", "yes"]);
+  const plain = new AcpClient({ spawnSpec: { command: process.execPath, args: [], options: { shell: false } } });
+  assert.equal(plain.spawnSpec.options.env, undefined);
+});

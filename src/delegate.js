@@ -383,7 +383,12 @@ export async function runDelegate({
   };
 
   const make = clientFactory || ((opts) => new AcpClient(opts));
-  const client = make({ onPlanHandoff: state.recordPlanHandoff, onQuestions: state.recordQuestions });
+  const client = make({
+    onPlanHandoff: state.recordPlanHandoff,
+    onQuestions: state.recordQuestions,
+    // A Grok Build subagent's write tool runs in plan mode (measured); without subagents it has none.
+    ...(mode === "agent" ? {} : { agentEnv: { GROK_SUBAGENTS: "0" } }),
+  });
   const supervisor = new SessionSupervisor(client, { handshakeMs: shakeMs, hardCapMs: capMs });
   const onAbort = () => supervisor.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
