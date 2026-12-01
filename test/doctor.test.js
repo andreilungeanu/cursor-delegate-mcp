@@ -467,7 +467,7 @@ test("runDoctor deep:true reports the models and modes the session offers", asyn
       this.agentCapabilities = { loadSession: true, promptCapabilities: { image: true }, sessionCapabilities: { list: {} } };
     },
     newSession: async function () {
-      this.sessionModels = { currentModelId: "composer-2.5", availableModels: [{ modelId: "composer-2.5" }, { modelId: "claude-opus-4-8" }] };
+      this.sessionModels = { currentModelId: "composer-2.5", availableModels: [{ modelId: "composer-2.5" }, { modelId: "grok-4.7" }] };
       // As grok 2.0.6 lists them: agent mode under the id `default`.
       this.sessionModes = { currentModeId: "default", availableModes: [{ id: "default" }, { id: "plan" }, { id: "ask" }] };
       return { sessionId: "s" };
@@ -483,7 +483,7 @@ test("runDoctor deep:true reports the models and modes the session offers", asyn
   });
   assert.deepEqual(out.session, { ok: true, modes: ["agent", "plan", "ask"] });
   assert.equal(out.models.current, "composer-2.5");
-  assert.deepEqual(out.models.available, ["composer-2.5", "claude-opus-4-8"]);
+  assert.deepEqual(out.models.available, ["composer-2.5", "grok-4.7"]);
   assert.equal(out.models.defaultAvailable, true);
   assert.equal(out.warnings.length, 0);
 });
@@ -493,7 +493,7 @@ test("runDoctor deep:true warns when the account does not offer the default mode
     start: async () => {},
     initialize: async () => {},
     newSession: async function () {
-      this.sessionModels = { currentModelId: "grok-4.7", availableModels: [{ modelId: "grok-4.7" }] };
+      this.sessionModels = { currentModelId: "composer-2.5", availableModels: [{ modelId: "composer-2.5" }] };
       return { sessionId: "s" };
     },
     stop: () => {},

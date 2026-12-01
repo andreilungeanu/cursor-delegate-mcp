@@ -6,7 +6,7 @@ What a result field or failure `reason` means and what to do next.
 
 `model` takes the bare id the agent lists, such as `grok-4.7` or `composer-2.5`; a model's
 settings go in `effort`, `fast` and `context`, never in the id. Omitted, the run uses
-`composer-2.5` where the account has it, else the model the session opens on, and
+`grok-4.7` where the account has it, else the model the session opens on, and
 `effectiveModel` names it. `doctor` with `deep: true` lists the ids this account offers.
 
 `effort` is matched exactly against the levels the model offers this account. Values are
@@ -35,7 +35,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 | `filesReportedByEditTools` | Files the agent's edit tools reported. Absent when none did, which does not mean nothing changed: shell edits leave no record. The git diff is authoritative. |
 | `questions` | The agent's questions when it stopped to ask: `{question, options, multiSelect?}[]`, an option's description after a dash. The turn ended before the work; edits made earlier stay on disk. Answer by resuming with the same `mode` and the answers in `spec`; you are not limited to the options. A question asked in prose is in `result`. |
 | `todoProgress` / `todos` | `agent` mode only: `{total, completed, inProgress, pending}` when the agent tracked todos. `todos` lists the items, `{content, priority, status}`, only when `completed < total`. Both absent is the normal case and means nothing. |
-| `effectiveModel` | The model that ran, only when it differs from `model`, or from `composer-2.5` when `model` was omitted. |
+| `effectiveModel` | The model that ran, only when it differs from `model`, or from `grok-4.7` when `model` was omitted. |
 | `effectiveEffort` | The effort level in force when the prompt went out, as the agent reported or accepted it, keyed by option id: `{"reasoning_effort": "high"}`. Absent when the model lists no effort option and none was set; never read absence as a level. |
 | `usage` | Token counts for this turn: `inputTokens`, `outputTokens`, `totalTokens`, `cachedReadTokens`, `cacheCreationTokens`, `reasoningTokens`. |
 | `cancelRequested` | A cancel was issued mid-run. Tells a clean finish from one where the agent ignored the cancel. |

@@ -51,7 +51,7 @@ Parallel runs that write need separate directories; otherwise run them one after
 2. `todoProgress` with `completed < total` means unfinished work, and `todos` lists it: resume
    rather than report done. Its absence means nothing.
 3. `effectiveModel` names the model that ran when it is not the one asked for, or not
-   `composer-2.5` when `model` was omitted. `effectiveEffort` is the level in
+   `grok-4.7` when `model` was omitted. `effectiveEffort` is the level in
    force; report it rather than calling it the default.
 4. If a criterion fails on a sound approach, resume the same session with the specific
    failure. For a wrong approach, or after two failed resumes, start a new session with a

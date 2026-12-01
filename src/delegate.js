@@ -14,7 +14,7 @@ import { PLAN_PRIORITIES, PLAN_STATUSES } from "./acp-enums.js";
 import { effortSettings, isThoughtLevel, optionsFrom, resolveEffort } from "./model-options.js";
 import { transcriptFrames } from "./jsonrpc.js";
 
-export const DEFAULT_MODEL = "composer-2.5";
+export const DEFAULT_MODEL = "grok-4.7";
 const EFFORT_SETTING = "reasoning_effort";
 // One token, so a caller's value cannot add a setting of its own to a model id.
 const SETTING_VALUE = /^[\w.-]+$/;

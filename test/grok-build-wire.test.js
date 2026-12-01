@@ -357,16 +357,17 @@ test("a resume opened in the workspace written another way proceeds", async () =
 });
 
 test("with no model named, the agent's own model runs where the account lacks the default", async () => {
-  const grokOnly = { ...SESSION, models: { currentModelId: "grok-4.7", availableModels: [{ modelId: "grok-4.7" }, { modelId: "grok-4.6" }] } };
-  const { out, received } = await delegate({ model: undefined }, say("done"), { session: grokOnly });
+  const withoutDefault = { ...SESSION, models: { currentModelId: MODEL, availableModels: [{ modelId: MODEL }, { modelId: "grok-4.6" }] }, configOptions: [modelOption(MODEL)] };
+  const { out, received } = await delegate({ model: undefined }, say("done"), { session: withoutDefault });
   assert.equal(out.result, "done");
-  assert.equal(out.effectiveModel, "grok-4.7");
-  assert.deepEqual(models(received), ["grok-4.7[fast=false]"]);
+  assert.equal(out.effectiveModel, MODEL);
+  assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
 });
 
-test("with no model named, the default model is selected where the account has it", async () => {
-  const { out, received } = await delegate({ model: undefined }, say("done"));
-  assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
+test("with no model named, grok-4.7 is selected where the account has it", async () => {
+  const onComposer = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL }, configOptions: [modelOption(MODEL)] };
+  const { out, received } = await delegate({ model: undefined }, say("done"), { session: onComposer });
+  assert.deepEqual(models(received), ["grok-4.7[fast=false]"]);
   assert.equal(out.effectiveModel, undefined);
 });
 
