@@ -3,7 +3,7 @@
  *   respond: (id: any, result: any) => void,
  *   respondError: (id: any, code: number, message: string) => void,
  *   onPlanHandoff?: (planContent: any) => void,
- *   onQuestions?: (questions: any) => void,
+ *   onQuestions?: (questions: any, toolCallId?: any) => void,
  * }} deps
  */
 export function createRequestRouter({ respond, respondError, onPlanHandoff, onQuestions }) {
@@ -26,7 +26,7 @@ export function createRequestRouter({ respond, respondError, onPlanHandoff, onQu
         return respondError(id, -32601, "The bridge does not approve a plan exit; the plan is kept.");
       }
       if (method === "_x.ai/ask_user_question") {
-        onQuestions?.(params?.questions);
+        onQuestions?.(params?.questions, params?.toolCallId);
         // Grok Build 2.0.6 ends the turn on this reply and waits for the user, where a refusal or
         // `cancelled` sends it on with an assumption of its own (measured). A resume answers.
         return respond(id, { outcome: "chat_about_this", partial_answers: {} });

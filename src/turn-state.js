@@ -61,6 +61,8 @@ function freshFields() {
     // What the agent said before its first question. What follows answers the bridge's reply, which
     // reads to the agent as a wish to clarify ("What would you like to clarify?", measured).
     questionLeadIn: undefined,
+    // The text each tool call cut off, by call id: the question tool's is the lead-in to the question.
+    textBeforeTool: new Map(),
     // Grok Build's background tasks that have not reported completing, by id, as their command.
     backgroundTasks: new Map(),
     // Paths from each tool call's diff blocks, by call id, until the call fails.
@@ -102,6 +104,7 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
     },
 
     startTool(toolCallId, status) {
+      if (toolCallId != null && !state.textBeforeTool.has(toolCallId)) state.textBeforeTool.set(toolCallId, state.text());
       state.sawToolCall = true;
       state.collectingPostToolResult = false;
       state.resetResult();
@@ -159,7 +162,7 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
       if (label) { try { onProgress?.(label.slice(0, 200)); } catch {} }
     },
 
-    recordQuestions(questions) {
+    recordQuestions(questions, toolCallId) {
       for (const q of Array.isArray(questions) ? questions : []) {
         if (typeof q?.question !== "string" || !q.question.trim()) continue;
         // An agent that asks again in the same turn repeats itself; one copy is handed back.
@@ -169,8 +172,7 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
           .map((o) => (typeof o.description === "string" && o.description.trim() ? `${o.label} — ${o.description}` : o.label));
         state.questions.push({ question: q.question, options, ...(q.multiSelect === true ? { multiSelect: true } : {}) });
       }
-      // The question's tool call has usually moved the text before it aside by now.
-      if (state.questions.length && state.questionLeadIn === undefined) state.questionLeadIn = state.text() || state.discardedResult;
+      if (state.questions.length && state.questionLeadIn === undefined) state.questionLeadIn = state.textBeforeTool.get(toolCallId) ?? state.text();
     },
 
     recordBackgroundTask(update) {

@@ -479,6 +479,28 @@ test("an effort the model accepts and then reports otherwise comes back with a w
   assert.deepEqual(out.protocolWarnings, ["effort high was not applied: the model reports low"]);
 });
 
+test("the text beside a question is what the agent said right before it, not an earlier tool's preamble or the plan", async () => {
+  const questions = [{ id: "color", question: "Which color?", multiSelect: false, options: [{ id: "r", label: "Red", description: "" }] }];
+  const { out } = await delegate({ mode: "plan" }, (agent, done) => {
+    agent.update(SID, message("Reading files."));
+    agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-read", title: "read" });
+    agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-read", status: "completed" });
+    agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-plan", title: "CreatePlan" });
+    ask(agent, 0, "_x.ai/exit_plan_mode", { sessionId: SID, toolCallId: "t-plan", planContent: PLAN }, () => {
+      agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-plan", status: "completed" });
+      agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-ask", title: "ask_user_question" });
+      agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-ask", status: "in_progress" });
+      ask(agent, 1, "_x.ai/ask_user_question", { sessionId: SID, toolCallId: "t-ask", questions, mode: "plan" }, () => {
+        agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-ask", status: "completed" });
+        agent.update(SID, message("What would you like to clarify?"));
+        done();
+      });
+    });
+  });
+  assert.equal(out.result, PLAN);
+  assert.deepEqual(out.questions, [{ question: "Which color?", options: ["Red"] }]);
+});
+
 test("a turn that ends on a question carries no warning about its closing words, and one copy of a repeated question", async () => {
   const questions = [{ id: "color", question: "Which color?", multiSelect: false, options: [{ id: "r", label: "Red", description: "" }] }];
   const turn = (lead) => (agent, done) => {

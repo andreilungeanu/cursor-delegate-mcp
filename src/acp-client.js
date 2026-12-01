@@ -36,7 +36,7 @@ export class AcpClient extends EventEmitter {
    *   spawnSpec?: { command: string, args: string[], options?: { env?: NodeJS.ProcessEnv, [key: string]: any } },
    *   agentEnv?: Record<string, string>,
    *   onPlanHandoff?: (planContent: any) => void,
-   *   onQuestions?: (questions: any) => void,
+   *   onQuestions?: (questions: any, toolCallId?: any) => void,
    *   registry?: import("./proc.js").ChildRegistry,
    * }} [opts]
    */
