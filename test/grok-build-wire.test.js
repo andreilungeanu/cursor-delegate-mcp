@@ -524,3 +524,23 @@ test("a write the CLI refused is left out of the files reported, and a completed
   });
   assert.deepEqual(out.filesReportedByEditTools, ["written.txt"]);
 });
+
+// A subagent's session reports on the same connection under its own session id (measured).
+test("a subagent's session updates stay out of the turn, except the files it edits", async () => {
+  const SUB = "3648786b-8e64-402d-a760-51cf63ea1e96";
+  const progress = [];
+  const { out } = await delegate({ onProgress: (m) => progress.push(m), progressThrottleMs: 0 }, (agent, done) => {
+    agent.update(SID, { sessionUpdate: "plan", entries: [{ content: "Start the subagent", status: "in_progress" }, { content: "Run tests", status: "pending" }] });
+    agent.update(SID, message("main answer"));
+    agent.update(SUB, { sessionUpdate: "plan", entries: [{ content: "Write sub.txt", status: "completed" }] });
+    agent.update(SUB, { sessionUpdate: "session_info_update", title: "subagent title" });
+    agent.update(SUB, message(" SUBAGENT TEXT"));
+    agent.update(SUB, { sessionUpdate: "tool_call", toolCallId: "s-write", title: "write" });
+    agent.update(SUB, { sessionUpdate: "tool_call_update", toolCallId: "s-write", kind: "edit", status: "completed", content: [{ type: "diff", path: path.join(workspace, "sub.txt"), newText: "x" }] });
+    done();
+  });
+  assert.equal(out.result, "main answer");
+  assert.deepEqual(out.todoProgress, { total: 2, completed: 0, inProgress: 1, pending: 1 });
+  assert.deepEqual(out.filesReportedByEditTools, ["sub.txt"]);
+  assert.ok(!progress.some((m) => m.includes("SUBAGENT TEXT") || m.includes("Write sub.txt")), JSON.stringify(progress));
+});

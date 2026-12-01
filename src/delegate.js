@@ -451,6 +451,12 @@ export async function runDelegate({
   client.on("update", (u) => {
     if (!promptInFlight) return;
     const up = u?.update || {};
+    // A subagent's session reports on this connection under its own id (measured); of its
+    // updates only the files it edits belong to the delegation.
+    if (typeof u?.sessionId === "string" && u.sessionId !== sessionId) {
+      if (up.sessionUpdate === "tool_call_update") recordEdits(up);
+      return;
+    }
     if (up.sessionUpdate === "plan") {
       // A non-array would reach the sanitizer's forEach and throw after the work is done.
       if (up.entries !== undefined && !Array.isArray(up.entries)) {
