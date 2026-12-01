@@ -38,18 +38,71 @@ test("splitArgs handles empty and undefined input", () => {
   assert.deepEqual(splitArgs(undefined), []);
 });
 
-test("resolveAcpSpawn defaults to cursor-agent acp when env vars are unset", () => {
-  const prevCmd = process.env.ACP_AGENT_COMMAND;
-  const prevArgs = process.env.ACP_AGENT_ARGS;
-  delete process.env.ACP_AGENT_COMMAND;
-  delete process.env.ACP_AGENT_ARGS;
+// Resolves the launcher with PATH holding only a temp folder, which has a `grok` launcher or not.
+// stray is a file that is not a launcher here: [name, mode].
+function resolveWithPath({ grok, vars = {}, stray }) {
+  const dir = mkdtempSync(path.join(tmpdir(), "launcher-path-"));
+  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH") || "PATH";
   try {
-    const spec = resolveAcpSpawn();
-    assert.equal(spec.command, "cursor-agent");
-    assert.deepEqual(spec.args, ["acp"]);
+    if (grok) writeFileSync(path.join(dir, process.platform === "win32" ? "grok.cmd" : "grok"), "", { mode: 0o755 });
+    if (stray) writeFileSync(path.join(dir, stray[0]), "", { mode: stray[1] });
+    return withAgentEnv({ ACP_AGENT_COMMAND: undefined, ACP_AGENT_ARGS: undefined, ...vars, [pathKey]: dir }, () => resolveAcpSpawn());
   } finally {
-    if (prevCmd !== undefined) process.env.ACP_AGENT_COMMAND = prevCmd;
-    if (prevArgs !== undefined) process.env.ACP_AGENT_ARGS = prevArgs;
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("resolveAcpSpawn launches grok agent stdio when grok is on PATH", () => {
+  const spec = resolveWithPath({ grok: true });
+  assert.equal(spec.command, "grok");
+  assert.deepEqual(spec.args, ["agent", "--no-leader", "stdio"]);
+});
+
+test("resolveAcpSpawn falls back to cursor-agent acp when grok is not on PATH", () => {
+  const spec = resolveWithPath({ grok: false });
+  assert.equal(spec.command, "cursor-agent");
+  assert.deepEqual(spec.args, ["acp"]);
+});
+
+test("a named ACP_AGENT_COMMAND keeps the acp default with grok on PATH", () => {
+  const spec = resolveWithPath({ grok: true, vars: { ACP_AGENT_COMMAND: "my-agent" } });
+  assert.equal(spec.command, "my-agent");
+  assert.deepEqual(spec.args, ["acp"]);
+});
+
+test("ACP_AGENT_ARGS replaces the arguments of whichever launcher is resolved", () => {
+  const spec = resolveWithPath({ grok: true, vars: { ACP_AGENT_ARGS: "agent --always-approve stdio" } });
+  assert.equal(spec.command, "grok");
+  assert.deepEqual(spec.args, ["agent", "--always-approve", "stdio"]);
+});
+
+// The shape of the grok.cmd Grok Build 2.0.6 installs: one line that runs an exe with %*.
+test("the resolved grok launcher starts through its .cmd, and doctor reads its version", { skip: process.platform !== "win32" && "Windows launcher" }, async () => {
+  const { probeAgentVersion } = await import("../src/doctor.js");
+  const dir = mkdtempSync(path.join(tmpdir(), "grok launcher "));
+  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH") || "PATH";
+  const prevPath = process.env[pathKey];
+  const prev = { ACP_AGENT_COMMAND: process.env.ACP_AGENT_COMMAND, ACP_AGENT_ARGS: process.env.ACP_AGENT_ARGS };
+  try {
+    const argv = path.join(import.meta.dirname, "fixtures", "version-argv.mjs");
+    writeFileSync(path.join(dir, "grok.cmd"), [
+      "@echo off",
+      "rem cursor-agent-host-switch",
+      `goto #_undefined_# 2>NUL || title %COMSPEC% & "${process.execPath}" "${argv}" %*`,
+      "",
+    ].join("\r\n"));
+    delete process.env.ACP_AGENT_COMMAND;
+    delete process.env.ACP_AGENT_ARGS;
+    process.env[pathKey] = dir + path.delimiter + prevPath;
+    const spec = resolveAcpSpawn();
+    assert.equal(spec.command, "grok");
+    const launched = spawnArgv(spec.command, spec.args, spec.options);
+    assert.doesNotMatch(launched.command, /powershell/i, "no .ps1 to forward to, so cmd.exe runs it");
+    assert.deepEqual(await probeAgentVersion(spec), { found: true, version: '["--version"]' });
+  } finally {
+    process.env[pathKey] = prevPath;
+    for (const [k, v] of Object.entries(prev)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -63,6 +116,18 @@ test("resolveAcpSpawn honors ACP_AGENT_ARGS with quoted segments", () => {
     if (prevArgs !== undefined) process.env.ACP_AGENT_ARGS = prevArgs;
     else delete process.env.ACP_AGENT_ARGS;
   }
+});
+
+// Real spawn with the resolved options: the child reports the switch it actually got.
+test("resolveAcpSpawn turns the agent's self-update off unless the environment already sets the switch", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const got = (value) => withAgentEnv({ GROK_DISABLE_AUTOUPDATER: value }, () => {
+    const { options } = resolveAcpSpawn();
+    const out = spawnSync(process.execPath, ["-e", "console.log(process.env.GROK_DISABLE_AUTOUPDATER)"], { ...options, shell: false, encoding: "utf8" });
+    return out.stdout.trim();
+  });
+  assert.equal(got(undefined), "1");
+  assert.equal(got("0"), "0");
 });
 
 // Real spawn with the resolved options: the child reports the environment it actually got.
@@ -289,8 +354,8 @@ test("only an existing .ps1 file itself is run through PowerShell", { skip: proc
 test("commandExists finds a launcher on PATH with and without a PATHEXT extension", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "cmd-exists-"));
   try {
-    writeFileSync(path.join(dir, "fakecursor.cmd"), "@echo off\n");
-    writeFileSync(path.join(dir, "plaincursor"), "");
+    writeFileSync(path.join(dir, "fakecursor.cmd"), "@echo off\n", { mode: 0o755 });
+    writeFileSync(path.join(dir, "plaincursor"), "", { mode: 0o755 });
     mkdirSync(path.join(dir, "dironly"));
     const env = { Path: ["/nowhere", dir].join(path.delimiter), PATHEXT: ".EXE;.CMD" };
     assert.equal(commandExists("fakecursor", env), true, "bare name resolves through PATHEXT");

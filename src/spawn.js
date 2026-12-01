@@ -35,12 +35,20 @@ function agentEnv(env = process.env) {
 // Safe only because both values come from the environment, already as trusted as this process.
 // Never route host- or caller-supplied values into them: that is command injection.
 export function resolveAcpSpawn() {
-  const command = process.env.ACP_AGENT_COMMAND || "cursor-agent";
+  const win32 = process.platform === "win32";
+  const env = win32 ? agentEnv() : { ...process.env };
+  // Grok Build's guide: an agent run from the managed install updates itself in the background
+  // unless this is set. The user's own value stands.
+  if (!Object.keys(env).some((key) => key.toUpperCase() === "GROK_DISABLE_AUTOUPDATER")) env.GROK_DISABLE_AUTOUPDATER = "1";
+  const named = process.env.ACP_AGENT_COMMAND;
+  // With no grok on PATH, cursor-agent is a Cursor CLI that has not switched to Grok Build.
+  const grok = !named && commandExists("grok", env);
+  const command = named || (grok ? "grok" : "cursor-agent");
+  // --no-leader: Grok Build's guide has a shared leader process drop always-approve when it restarts.
   const args = process.env.ACP_AGENT_ARGS
     ? splitArgs(process.env.ACP_AGENT_ARGS)
-    : ["acp"];
-  const win32 = process.platform === "win32";
-  return { command, args, options: { shell: win32, ...(win32 ? { env: agentEnv() } : {}) } };
+    : grok ? ["agent", "--no-leader", "stdio"] : ["acp"];
+  return { command, args, options: { shell: win32, env } };
 }
 
 // Under shell:true Node hands cmd.exe one unquoted line, so a value with a space or metacharacter
