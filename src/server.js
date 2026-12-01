@@ -69,7 +69,7 @@ export const delegateInputSchema = z.object({
   mode: z.enum(["agent", "plan", "ask"]).default("agent").describe("agent implements. ask answers: the CLI refuses its shell commands and file writes. plan returns a plan: the CLI refuses its write tool outside plan files, while shell commands still run and can change files. ask and plan run without subagents."),
   resumeSessionId: z.string().trim().optional().describe("Continue an existing ACP session. When delegate ran as an MCP task, its server-side task id works too."),
   workspace: z.string().trim().min(1, "workspace must not be blank").describe("The agent's working directory, not a limit. Smallest directory holding the task's files; with no such directory the project root is the floor. Must already exist; never create one for the call."),
-  model: z.string().trim().min(1, "model must be a non-empty string").optional().describe(`Bare ACP family id, version included, such as ${DEFAULT_MODEL}. The ids on offer depend on the account; doctor deep:true lists them.`),
+  model: z.string().trim().min(1, "model must be a non-empty string").optional().describe(`Bare ACP family id, version included, such as ${DEFAULT_MODEL}. Omitted, a new session runs ${DEFAULT_MODEL} where the account has it and a resume keeps the session's model. The ids on offer depend on the account; doctor deep:true lists them.`),
   fast: z.boolean().default(false).describe("Fast tier; higher cost — only when the user asks. Where the model or the account has none, the run goes on and protocolWarnings says so."),
   // Open string: a model's values are known only once it is selected, then validated live.
   effort: z.string().trim().min(1).optional().describe("Exact reasoning-effort value for the selected model. Levels depend on the model and the account; one that is not on offer fails before the prompt. Pass only when the user asks for Grok effort — the host's own reasoning setting is unrelated."),
@@ -197,7 +197,7 @@ export function buildServer({
     "delegate",
     {
       description:
-        `Ask Grok Build a question or delegate coding work to it over ACP. Never shell out to grok — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions, or as prose in result — resume with resumeSessionId, the same mode and the answers in spec. Leave model (${DEFAULT_MODEL} where the account has it), fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
+        `Ask Grok Build a question or delegate coding work to it over ACP. Never shell out to grok — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions, or as prose in result — resume with resumeSessionId, the same mode and the answers in spec. Leave model, fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
       inputSchema: delegateInputSchema,
       title: "Delegate coding task to Grok",
       annotations: {

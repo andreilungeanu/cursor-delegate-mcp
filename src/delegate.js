@@ -223,9 +223,9 @@ async function applyConfig(client, sessionId, configId, value) {
   }
 }
 
-// With no model named: the default where the account offers it, else the model the session
-// opened on, so an account whose list lacks the default still runs.
-function chooseModel(client, model) {
+// With no model named: on a resume the model the session ran on, which the load reply reports
+// (measured); otherwise the default where the account offers it, else the model the session opened on.
+function chooseModel(client, model, resumed) {
   const ids = (client?.sessionModels?.availableModels ?? []).map((m) => m?.modelId);
   if (model !== undefined && /[[\]]/.test(model)) {
     throw makeError("unknown-model", `Unknown model ${JSON.stringify(model)}: pass the bare id, and its settings as effort, fast and context.${ids.length ? ` This agent offers: ${ids.join(", ")}.` : ""}`);
@@ -235,6 +235,7 @@ function chooseModel(client, model) {
     return model;
   }
   const current = client?.sessionModels?.currentModelId;
+  if (resumed && typeof current === "string" && current && (!ids.length || ids.includes(current))) return current;
   return ids.length && !ids.includes(DEFAULT_MODEL) && typeof current === "string" && current ? current : DEFAULT_MODEL;
 }
 
@@ -527,7 +528,7 @@ export async function runDelegate({
       resumeError = sess.resumeError;
       supervisor.setSessionId(sessionId);
       onSessionReady?.(sessionId, client);
-      chosenModel = chooseModel(client, model);
+      chosenModel = chooseModel(client, model, !!resumeSessionId && !resumeError);
       // A session serves the model it reports opening on, so a matching id is already selected.
       let selected = client.sessionModels?.currentModelId === chosenModel;
       // The selected model's options as last reported, for effectiveEffort.

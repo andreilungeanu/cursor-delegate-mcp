@@ -371,6 +371,14 @@ test("with no model named, grok-4.7 is selected where the account has it", async
   assert.equal(out.effectiveModel, undefined);
 });
 
+test("with no model named, a resume keeps the model the session ran on and names it", async () => {
+  const onComposer = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL }, configOptions: [modelOption(MODEL)] };
+  const { out, received } = await delegate({ model: undefined, resumeSessionId: SID }, say("done"), { session: onComposer, load: () => workspace });
+  assert.equal(out.resumed, true);
+  assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
+  assert.equal(out.effectiveModel, MODEL);
+});
+
 test("a model the account lacks is refused when the caller named it", async () => {
   const grokOnly = { ...SESSION, models: { currentModelId: "grok-4.7", availableModels: [{ modelId: "grok-4.7" }] } };
   const { error, received } = await delegate({ model: MODEL }, say("done"), { session: grokOnly });

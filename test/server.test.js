@@ -662,7 +662,6 @@ test("server advertises instructions, output schemas, and conservative tool anno
     // A question ends the turn, so the description teaches questions → resume, not elicitation.
     assert.match(tools.delegate.description, /questions arrive in questions.*resumeSessionId/i);
     assert.ok(!/uses MCP elicitation/i.test(tools.delegate.description));
-    assert.ok(tools.delegate.description.includes(DEFAULT_MODEL));
     assert.equal(delegateInputSchema.parse({ spec: "x", workspace: "." }).model, undefined);
     assert.equal(delegateInputSchema.parse({ spec: "x", workspace: ".", effort: "  xhigh  " }).effort, "xhigh");
     // Required, not defaulted: the server's own cwd under npx or a plugin launch is a cache

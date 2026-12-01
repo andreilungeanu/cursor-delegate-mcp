@@ -5,9 +5,9 @@ What a result field or failure `reason` means and what to do next.
 ## Inputs
 
 `model` takes the bare id the agent lists, such as `grok-4.7` or `composer-2.5`; a model's
-settings go in `effort`, `fast` and `context`, never in the id. Omitted, the run uses
-`grok-4.7` where the account has it, else the model the session opens on, and
-`effectiveModel` names it. `doctor` with `deep: true` lists the ids this account offers.
+settings go in `effort`, `fast` and `context`, never in the id. Omitted, a new session runs
+`grok-4.7` where the account has it, else the model the session opens on; a resume keeps the
+model the session ran on. `effectiveModel` names it when it is not `grok-4.7`. `doctor` with `deep: true` lists the ids this account offers.
 
 `effort` is matched exactly against the levels the model offers this account. Values are
 case-sensitive and differ per model and plan; some models have none. `fast` defaults to `false`,
