@@ -70,7 +70,8 @@ not fail the call.
   the model's options; `session/set_model` on an agent without that option. `fast`, `context`, and
   an `effort` the model lists no option for, travel in the id as `model[setting=value,…]`, and
   `fast` is always sent, `false` unless the caller asks for the fast tier. A refused `fast` or
-  `context` is left out and reported in `protocolWarnings`; a refused `effort` fails the run. A
+  `context` is left out, with a `protocolWarnings` entry when the caller asked for it; a refused
+  `effort` fails the run. A
   refusal worded in a way the bridge does not recognise is settled by sending the bare id.
 - **Session**: `session/new` and `session/load` send `_meta: { yoloMode: true }`, Grok Build's
   always-approve. A resume with no `model` keeps the model the load reply reports.
