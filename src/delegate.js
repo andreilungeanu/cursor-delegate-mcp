@@ -304,6 +304,7 @@ async function setModelId(client, sessionId, id) {
 // Grok Build takes a model's settings in its id, model[setting=value,...]. A refusal names one
 // setting (measured: "model 'composer-2.5' has no setting 'reasoning_effort'"); one that quotes
 // the whole id is taken as an agent with no settings in a model id, and the plain model runs.
+// Other wording is settled by the bare id: accepted, the settings were refused; refused, the model.
 async function selectModel(client, sessionId, model, settings, selected) {
   const refused = [];
   let rest = settings;
@@ -315,7 +316,16 @@ async function selectModel(client, sessionId, model, settings, selected) {
       if (err?.code !== -32602) throw err;
       const detail = String(err.message).replace(/^Invalid params:\s*/, "");
       const name = /setting '([^']+)'/.exec(detail)?.[1];
-      const dropped = name !== undefined ? rest.filter((s) => s.name === name) : detail.includes(id) ? rest : [];
+      const unread = name === undefined && !detail.includes(id);
+      let options;
+      if (unread) {
+        try {
+          options = await setModelId(client, sessionId, model);
+        } catch (bare) {
+          throw bare?.code === -32602 ? err : bare;
+        }
+      }
+      const dropped = name !== undefined ? rest.filter((s) => s.name === name) : rest;
       if (!dropped.length) throw err;
       const effort = dropped.find((s) => s.name === EFFORT_SETTING);
       if (effort && name === undefined) {
@@ -327,6 +337,7 @@ async function selectModel(client, sessionId, model, settings, selected) {
       // Only a setting the caller asked for is worth a warning.
       refused.push(...dropped.filter((s) => s.asked).map((s) => `${s.arg} ${s.value} was not applied: ${detail}`));
       rest = rest.filter((s) => !dropped.includes(s));
+      if (unread) return { applied: [], refused, sent: true, options };
     }
   }
   if (selected) return { applied: [], refused, sent: false };

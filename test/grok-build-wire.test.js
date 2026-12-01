@@ -67,11 +67,12 @@ const elsewhere = await mkdtemp(path.join(tmpdir(), "cursor-grok-wire-other-"));
 // load answers session/load, by default as a missing session; hasEffort adds the effort option;
 // session replaces what session/new and session/load report; rows: null is an agent that takes no
 // settings in a model id; modelFails is the error every model selection gets; echoEffort is the
-// level the effort option reports whatever was set.
-async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, promptMeta, session = SESSION, rows = ROWS, modelFails } = {}) {
+// level the effort option reports whatever was set; reword refuses every id with settings in those words.
+async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, promptMeta, session = SESSION, rows = ROWS, modelFails, reword } = {}) {
   const agent = await ScriptedAgent.listen();
   const env = { ...process.env, SCRIPTED_AGENT_PORT: String(agent.port) };
   const options = (model, effort = "medium") => [modelOption(model), ...(hasEffort ? [effortOption(effort)] : [])];
+  const reworded = (frame) => reword !== undefined && /\[/.test(frame.params.value ?? frame.params.modelId);
   agent.onFrame = (frame) => {
     switch (frame.method) {
       case "initialize":
@@ -82,11 +83,13 @@ async function delegate(args, onPrompt, { load, hasEffort = false, echoEffort, p
         return agent.fail(frame, -32603, "Path not found.", { detail: "The system cannot find the path specified. (os error 3)", code: "FS_NOT_FOUND" });
       case "session/set_model":
         if (modelFails) return agent.fail(frame, modelFails.code, modelFails.message, modelFails.data);
+        if (reworded(frame)) return agent.fail(frame, -32602, "Invalid params", reword);
         return answerModel(agent, frame, rows, (model) => ({ currentModelId: model }));
       case "session/set_mode": return agent.reply(frame, {});
       case "session/set_config_option":
         if (frame.params.configId === "model") {
           if (modelFails) return agent.fail(frame, modelFails.code, modelFails.message, modelFails.data);
+          if (reworded(frame)) return agent.fail(frame, -32602, "Invalid params", reword);
           return answerModel(agent, frame, rows, (model) => ({ configOptions: options(model) }));
         }
         if (hasEffort && frame.params.configId === "reasoning_effort") return agent.reply(frame, { configOptions: options(MODEL, echoEffort ?? frame.params.value) });
@@ -441,12 +444,25 @@ test("a refusal naming a setting the bridge did not send fails the delegation af
   assert.deepEqual(sent(received, "session/prompt"), []);
 });
 
+test("settings refused in words the bridge does not know are left out once the bare id is accepted", async () => {
+  const reword = "this plan has no fast tier";
+  const { out, received } = await delegate({ fast: true }, say("done"), { reword });
+  assert.equal(out.result, "done");
+  assert.deepEqual(models(received), [`${MODEL}[fast=true]`, MODEL]);
+  assert.deepEqual(out.protocolWarnings, [`fast true was not applied: ${reword}`]);
+  const unasked = await delegate({}, say("done"), { reword });
+  assert.equal(unasked.out.protocolWarnings, undefined);
+  const effort = await delegate({ effort: "high" }, say("done"), { reword });
+  assert.equal(effort.error.reason, "effort-options-unavailable");
+  assert.deepEqual(sent(effort.received, "session/prompt"), []);
+});
+
 test("a refused model selection that quotes no id is not taken for missing settings", async () => {
   const opened = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL } };
   const modelFails = { code: -32602, message: "Invalid params", data: "session is closed" };
   const { error, received } = await delegate({ fast: true }, say("done"), { session: opened, modelFails });
   assert.match(error.message, /session is closed/);
-  assert.equal(models(received).length, 1);
+  assert.deepEqual(models(received), [`${MODEL}[fast=true]`, MODEL]);
   assert.deepEqual(sent(received, "session/prompt"), []);
 });
 
