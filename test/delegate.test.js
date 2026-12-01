@@ -2539,7 +2539,7 @@ test("runDelegate resumes when the agent reports no folder, or the workspace und
   }
 });
 
-test("runDelegate turns the agent's subagents off in plan and ask, and leaves them on in agent mode", async () => {
+test("runDelegate turns the agent's subagents off in every mode", async () => {
   const envOf = async (mode) => {
     let env;
     await runDelegate({
@@ -2550,5 +2550,5 @@ test("runDelegate turns the agent's subagents off in plan and ask, and leaves th
   };
   assert.deepEqual(await envOf("plan"), { GROK_SUBAGENTS: "0" });
   assert.deepEqual(await envOf("ask"), { GROK_SUBAGENTS: "0" });
-  assert.equal(await envOf("agent"), undefined);
+  assert.deepEqual(await envOf("agent"), { GROK_SUBAGENTS: "0" });
 });

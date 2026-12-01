@@ -16,9 +16,9 @@ speculatively. A fast tier or context size that is not on offer is left out with
 `protocolWarnings` entry and the run goes on; an effort that is not on offer fails.
 
 `ask` runs no shell command and writes no file. `plan` refuses the write tool outside plan
-files, while shell commands still run and can change files. Both start with subagents off. Every
-session starts with always-approve, and with cross-session memory off unless the server's
-environment sets `GROK_MEMORY`. A `requirements.toml` pin overrides either switch.
+files, while shell commands still run and can change files. Every session starts with
+always-approve, and with cross-session memory off unless the server's environment sets
+`GROK_MEMORY`. A `requirements.toml` pin overrides either switch.
 
 `contextFiles` resolve against `workspace` but are not limited to it; paths outside it may
 arrive unreadable on the agent side. Skipped files are reported in `protocolWarnings`.

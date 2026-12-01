@@ -387,8 +387,8 @@ export async function runDelegate({
   const client = make({
     onPlanHandoff: state.recordPlanHandoff,
     onQuestions: state.recordQuestions,
-    // A Grok Build subagent's write tool runs in plan mode (measured); without subagents it has none.
-    ...(mode === "agent" ? {} : { agentEnv: { GROK_SUBAGENTS: "0" } }),
+    // A subagent's write tool runs even in plan mode (measured); without subagents there is none.
+    agentEnv: { GROK_SUBAGENTS: "0" },
   });
   const supervisor = new SessionSupervisor(client, { handshakeMs: shakeMs, hardCapMs: capMs });
   const onAbort = () => supervisor.abort();
