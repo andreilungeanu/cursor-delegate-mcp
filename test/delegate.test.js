@@ -960,6 +960,19 @@ test("runDelegate reports why a failed resume started a fresh session", async ()
   assert.ok(out.protocolWarnings.some((w) => /resuming old-id failed.*Session old-id not found/.test(w)));
 });
 
+test("runDelegate starts fresh when Grok Build reports the session's files missing", async () => {
+  const factory = () => {
+    const client = stubClient("sess-fresh");
+    client.loadSession = async () => { throw Object.assign(rpcError(-32603, "Path not found: os error 3"), { dataCode: "FS_NOT_FOUND" }); };
+    return client;
+  };
+  const out = await runDelegate({
+    spec: "task", resumeSessionId: "old-id", workspace: process.cwd(), clientFactory: factory,
+  });
+  assert.equal(out.sessionId, "sess-fresh");
+  assert.ok(out.protocolWarnings.some((w) => /resuming old-id failed, started a fresh session: Path not found/.test(w)));
+});
+
 // Falling back on *any* load failure ran the task in a fresh session, without the context the
 // caller asked for, and reported it as a warning on a successful result.
 test("runDelegate fails rather than starting fresh when a resume dies for another reason", async () => {

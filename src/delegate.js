@@ -139,6 +139,9 @@ async function buildContextBlocks(contextFiles, workspace, client, warnings) {
 // when restore fails, and the cause can carry the same words. A missed match costs a recoverable
 // resume-failed; a false one, a turn run without the caller's context.
 function isMissingSession(err) {
+  // Grok Build 2.0.6: -32603 FS_NOT_FOUND. A load from another existing directory succeeds
+  // (measured), and the workspace was checked, so the path it cannot find is the session's.
+  if (err?.code === -32603 && err?.dataCode === "FS_NOT_FOUND") return true;
   const message = err?.message || "";
   return err?.code === -32602
     && /\bsession\b/i.test(message)
