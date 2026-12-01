@@ -1,6 +1,6 @@
 # Grok Delegate
 
-**Turn your coding agent into a council. Bring Composer and Grok into the conversation, then hand them the work.**
+**Turn your coding agent into a council. Bring Grok into the conversation, then hand it the work.**
 
 [![npm version](https://img.shields.io/npm/v/grok-delegate-mcp)](https://www.npmjs.com/package/grok-delegate-mcp)
 [![npm downloads](https://img.shields.io/npm/dt/grok-delegate-mcp)](https://www.npmjs.com/package/grok-delegate-mcp)
@@ -12,7 +12,7 @@
 
 <img src="assets/logo-light.png" alt="Grok Delegate logo" width="105" align="left" hspace="15">
 
-Grok Delegate is the MCP bridge to **the Grok Build CLI**. From Claude Code, ChatGPT/Codex, Copilot or any MCP client, your agent can ask Composer or Grok for a second opinion, put one question to several models at once, or hand Grok a plan to build, and get a structured result back from each call.
+Grok Delegate is the MCP bridge to **the Grok Build CLI**. From Claude Code, ChatGPT/Codex, Copilot or any MCP client, your agent can ask Grok for a second opinion, put one question to several models at once, or hand Grok a plan to build, and get a structured result back from each call.
 
 <br clear="left">
 
@@ -26,7 +26,7 @@ Grok reads the repo and answers in `ask` mode, and your agent sets that answer b
 
 Ask several at once, and your agent sends each the same brief in parallel, compares the answers, and checks the claims that matter:
 
-> Ask Composer and Grok whether we should split this service, and tell me where they disagree.
+> Ask Grok 4.7 and Grok 4.6 whether we should split this service, and tell me where they disagree.
 
 With [Codex Delegate](https://github.com/andreilungeanu/codex-delegate-mcp) or [Antigravity Delegate](https://github.com/andreilungeanu/agy-delegate-mcp) installed too, the same prompt reaches GPT or Gemini models.
 
@@ -58,14 +58,14 @@ Your agent writes the brief, Grok edits the files, and your agent reads the diff
 
 ## Your agent and its peers
 
-Each plugin works on its own, and they are built to work together. Install the ones your subscriptions cover, and the agent you already use can bring Gemini 4 Neon, Carbon or Hydrogen, GPT-6.2 Sol or Astra, and Grok 4.7 or Composer 2.5 into the same conversation as peers. One question goes to all of them in parallel, and your agent sets their answers beside its own.
+Each plugin works on its own, and they are built to work together. Install the ones your subscriptions cover, and the agent you already use can bring Gemini 4 Neon, Carbon or Hydrogen, GPT-6.2 Sol or Astra, and Grok 4.7 into the same conversation as peers. One question goes to all of them in parallel, and your agent sets their answers beside its own.
 
-> Ask Gemini Neon, Codex Sol and Grok 4.7 how they would restructure the auth module, then tell me where they agree.
+> Ask Gemini Neon, GPT Sol 6.2 and Grok 4.7 how they would restructure the auth module, then tell me where they agree.
 
-![A terminal recording of Claude Code asking Gemini Neon, Codex Sol 6.2 and Grok 4.7 why a repo prints "today 0": three delegate calls run as background tasks, the answers come back one by one, and Claude lists where the models agree and where they differ; Grok then builds the fix in the same session, and Claude confirms the new test fails on the old code and all four tests pass](assets/council.gif)
+![A terminal recording of Claude Code asking Gemini Neon, GPT Sol 6.2 and Grok 4.7 why a repo prints "today 0": three delegate calls run as background tasks, the answers come back one by one, and Claude lists where the models agree and where they differ; Grok then builds the fix in the same session, and Claude confirms the new test fails on the old code and all four tests pass](assets/council.gif)
 
 - [Codex Delegate](https://github.com/andreilungeanu/codex-delegate-mcp) — the OpenAI Codex CLI: GPT-6.2 Sol, GPT-6.2 Astra and the other Codex models
-- **Grok Delegate** (this one) — the Grok Build CLI: Grok 4.7, Composer 2.5
+- **Grok Delegate** (this one) — the Grok Build CLI: Grok 4.7 and the other Grok models
 - [Antigravity Delegate](https://github.com/andreilungeanu/agy-delegate-mcp) — Google Antigravity's CLI: Gemini 4 Neon, Carbon and Hydrogen
 
 Model names are examples; each CLI offers what your account includes.
