@@ -129,6 +129,8 @@ export class AcpClient extends EventEmitter {
     this.sessionModels = res?.models;
     this.sessionModes = res?.modes;
     this.configOptions = res?.configOptions;
+    // The folder Grok Build opened the session in, which on a load is the session's own.
+    this.sessionCwd = res?._meta?.["x.ai/sessionDetail"]?.cwd;
     return res;
   }
   // yoloMode turns on Grok Build's always-approve; the session then reports yolo: true (measured).

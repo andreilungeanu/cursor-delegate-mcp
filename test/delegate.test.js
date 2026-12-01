@@ -2484,3 +2484,44 @@ test("runDelegate keeps the agent's message as the result when the plan handed o
     assert.equal(out.result, "plan ready");
   }
 });
+
+// A loaded session reports the folder it opened in; sessionCwd is where AcpClient keeps it.
+function resumedInFactory(sessionCwd, onPrompt) {
+  return () => {
+    const client = stubClient("sess-elsewhere");
+    client.loadSession = async () => { client.sessionCwd = sessionCwd; };
+    client.prompt = async () => {
+      onPrompt?.();
+      return { stopReason: "end_turn" };
+    };
+    return client;
+  };
+}
+
+test("runDelegate refuses a resume the agent opened in a folder that is not the workspace", async () => {
+  const other = tmpdir();
+  let prompts = 0;
+  await assert.rejects(
+    () => runDelegate({
+      spec: "task", resumeSessionId: "sess-elsewhere", workspace: process.cwd(),
+      clientFactory: resumedInFactory(other, () => { prompts++; }),
+    }),
+    (err) => {
+      assert.equal(err.reason, "resume-workspace-mismatch");
+      assert.ok(err.message.includes(`session sess-elsewhere belongs to ${other} and opens there, not in ${process.cwd()}.`), err.message);
+      assert.ok(err.message.includes(`Resume it with workspace ${other}, or omit resumeSessionId to start fresh in ${process.cwd()}.`), err.message);
+      return true;
+    }
+  );
+  assert.equal(prompts, 0);
+});
+
+test("runDelegate resumes when the agent reports no folder, or the workspace under another spelling", async () => {
+  for (const sessionCwd of [undefined, "", 7, process.cwd() + path.sep]) {
+    const out = await runDelegate({
+      spec: "task", resumeSessionId: "sess-elsewhere", workspace: process.cwd(),
+      clientFactory: resumedInFactory(sessionCwd),
+    });
+    assert.equal(out.resumed, true);
+  }
+});

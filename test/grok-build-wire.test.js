@@ -5,7 +5,8 @@ import process from "node:process";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { AcpClient } from "../src/acp-client.js";
-import { runDelegate } from "../src/delegate.js";
+import { execFileSync } from "node:child_process";
+import { runDelegate, sameDirectory } from "../src/delegate.js";
 import { z } from "zod";
 import { delegateOutputShape } from "./output-shapes.js";
 import { ScriptedAgent } from "./fixtures/scripted-control.mjs";
@@ -59,6 +60,7 @@ function answerModel(agent, frame, rows, result) {
 }
 
 const workspace = await mkdtemp(path.join(tmpdir(), "cursor-grok-wire-"));
+const elsewhere = await mkdtemp(path.join(tmpdir(), "cursor-grok-wire-other-"));
 
 // Runs one delegation against a scripted agent that answers setup as grok 2.0.6 does. onPrompt
 // plays the turn and settles it with done(); every frame the bridge sent lands in received.
@@ -340,6 +342,19 @@ test("resuming a session the agent no longer has starts a fresh one and says why
   assert.equal(sent(received, "session/new").length, 1);
 });
 
+test("a resume the agent opens in another folder than the workspace is refused before the prompt", async () => {
+  const { error, received } = await delegate({ resumeSessionId: SID }, say("done"), { load: () => elsewhere });
+  assert.equal(error.reason, "resume-workspace-mismatch");
+  assert.ok(error.message.includes(elsewhere) && error.message.includes(workspace), error.message);
+  assert.deepEqual(sent(received, "session/prompt"), []);
+});
+
+test("a resume opened in the workspace written another way proceeds", async () => {
+  const { out } = await delegate({ resumeSessionId: SID }, say("done"), { load: () => workspace + path.sep });
+  assert.equal(out.resumed, true);
+  assert.equal(out.result, "done");
+});
+
 test("with no model named, the agent's own model runs where the account lacks the default", async () => {
   const grokOnly = { ...SESSION, models: { currentModelId: "grok-4.7", availableModels: [{ modelId: "grok-4.7" }, { modelId: "grok-4.6" }] } };
   const { out, received } = await delegate({ model: undefined }, say("done"), { session: grokOnly });
@@ -386,6 +401,24 @@ test("effort on a session that opened on the model uses the options it opened wi
   const { out, received } = await delegate({ effort: "high" }, say("done"), { session: opened, hasEffort: true });
   assert.deepEqual(optionsSet(received), [["reasoning_effort", "high"]]);
   assert.deepEqual(out.effectiveEffort, { reasoning_effort: "high" });
+});
+
+test("a resume folder reported with the win32 long-path prefix is the workspace", { skip: process.platform !== "win32" }, async () => {
+  const { out } = await delegate({ resumeSessionId: SID }, say("done"), { load: () => "\\\\?\\" + workspace });
+  assert.equal(out.resumed, true);
+});
+
+test("a resume folder in another letter case or as a short name is the workspace", { skip: process.platform !== "win32" }, async () => {
+  const resumedFrom = async (folder) => (await delegate({ resumeSessionId: SID }, say("done"), { load: () => folder })).out?.resumed;
+  assert.equal(await resumedFrom(workspace.toUpperCase()), true);
+  const short = execFileSync("cmd.exe", ["/d", "/s", "/c", `"for %I in ("${workspace}") do @echo %~sI"`], { encoding: "utf8", windowsVerbatimArguments: true }).trim();
+  // A volume with short names off echoes the long path, and then there is nothing to tell apart.
+  if (short.toLowerCase() !== workspace.toLowerCase()) assert.equal(await resumedFrom(short), true, short);
+});
+
+test("a win32 UNC folder with the long-path prefix is the same folder", { skip: process.platform !== "win32" }, () => {
+  assert.equal(sameDirectory("\\\\?\\UNC\\no-such-host\\share\\dir", "\\\\no-such-host\\share\\dir"), true);
+  assert.equal(sameDirectory("\\\\?\\UNC\\no-such-host\\share\\dir", "\\\\no-such-host\\share\\other"), false);
 });
 
 test("a refusal naming a setting the bridge did not send fails the delegation after one try", async () => {
@@ -444,4 +477,16 @@ test("a model id that carries settings of its own is refused", async () => {
   assert.equal(error.reason, "unknown-model");
   assert.match(error.message, /pass the bare id/);
   assert.deepEqual(models(received), []);
+});
+
+test("a resume of a session whose folder is gone says so, and not to resume there", async () => {
+  const gone = path.join(elsewhere, "no-longer-here");
+  const { error } = await delegate({ resumeSessionId: SID }, say("done"), { load: () => gone });
+  assert.equal(error.reason, "resume-workspace-mismatch");
+  assert.match(error.message, /no longer exists/);
+  assert.doesNotMatch(error.message, /Resume it with workspace/);
+});
+
+test("a folder that no longer exists is the same folder with the win32 long-path prefix", { skip: process.platform !== "win32" }, () => {
+  assert.equal(sameDirectory("\\\\?\\C:\\no-such-dir-for-this-test", "C:\\no-such-dir-for-this-test"), true);
 });

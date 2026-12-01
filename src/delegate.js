@@ -1,7 +1,7 @@
 import process from "node:process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { statSync, realpathSync } from "node:fs";
+import { existsSync, statSync, realpathSync } from "node:fs";
 // Async: a sync read would stall every other delegation on this thread. The statSync calls stay
 // sync: they validate arguments before the spawn.
 import { readFile } from "node:fs/promises";
@@ -158,7 +158,6 @@ async function openSession(client, resumeSessionId, workspace) {
   if (!resumeSessionId) return client.newSession(workspace);
   try {
     await client.loadSession(resumeSessionId, workspace);
-    return { sessionId: resumeSessionId }; // load does not echo sessionId
   } catch (err) {
     if (!isMissingSession(err)) {
       throw makeError(
@@ -172,6 +171,33 @@ async function openSession(client, resumeSessionId, workspace) {
     const fresh = await client.newSession(workspace);
     return { ...fresh, resumeError: err?.message || String(err) };
   }
+  // Grok Build opens a loaded session in the folder it was started in, whatever cwd the load
+  // names (measured), so a turn would run where the caller did not point it.
+  const opened = client.sessionCwd;
+  if (typeof opened === "string" && opened && !sameDirectory(opened, workspace)) {
+    throw makeError(
+      "resume-workspace-mismatch",
+      existsSync(opened)
+        ? `session ${resumeSessionId} belongs to ${opened} and opens there, not in ${workspace}.`
+          + ` Resume it with workspace ${opened}, or omit resumeSessionId to start fresh in ${workspace}.`
+        : `session ${resumeSessionId} belongs to ${opened}, which no longer exists.`
+          + ` Omit resumeSessionId to start fresh in ${workspace}.`
+    );
+  }
+  return { sessionId: resumeSessionId }; // load does not echo sessionId
+}
+
+// One directory under two spellings: a link, a trailing separator, or on win32 letter case, an
+// 8.3 short name or the \\?\ long-path prefix (\\?\UNC\ for a share). The native realpath
+// expands a short name; the prefix is stripped for a folder that no longer exists.
+export function sameDirectory(a, b) {
+  const canonical = (p) => {
+    let real;
+    const plain = p.replace(/^\\\\\?\\UNC\\/i, "\\\\").replace(/^\\\\\?\\/, "");
+    try { real = realpathSync.native(plain); } catch { real = path.resolve(plain); }
+    return process.platform === "win32" ? real.toLowerCase() : real;
+  };
+  return canonical(a) === canonical(b);
 }
 
 // Rejected here, where session/new's model list can be named; set_model's own error does not.
