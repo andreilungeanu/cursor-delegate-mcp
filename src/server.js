@@ -197,7 +197,7 @@ export function buildServer({
     "delegate",
     {
       description:
-        `Ask cursor-agent a question or delegate coding work to it over ACP. Never shell out to cursor-agent — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions — resume with resumeSessionId, the same mode and the answers in spec. Leave model (${DEFAULT_MODEL} where the account has it), fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
+        `Ask cursor-agent a question or delegate coding work to it over ACP. Never shell out to cursor-agent — use this tool only. mode ask gives a second opinion; parallel calls with the same brief compare views. Auto-approves every permission the agent requests, in any mode and anywhere on disk. The agent's clarifying questions arrive in questions, or as prose in result — resume with resumeSessionId, the same mode and the answers in spec. Leave model (${DEFAULT_MODEL} where the account has it), fast, effort and context unset unless the user explicitly asks. If the delegate skill is installed, load it before handing off implementation.`,
       inputSchema: delegateInputSchema,
       title: "Delegate coding task to Cursor",
       annotations: {

@@ -49,7 +49,7 @@ Errors come back as `delegate failed [<reason>]: …`.
 | ------ | --------- |
 | `invalid-spec`, `invalid-workspace` | Fix the argument; nothing was spawned. |
 | `unknown-model` | The agent does not offer `model`, or the id carries settings in brackets; the message names the ids on offer. Fix `model`. |
-| `invalid-effort` | No prompt was sent. With `Accepted: [...]`, retry the named session with the complete original `spec` and a listed value. Otherwise the message carries the agent's reason: the level is not on offer for this model on this account, so omit `effort` or pass the level it names. |
+| `invalid-effort` | No prompt was sent. With `Accepted: [...]`, retry the named session with the complete original `spec` and a listed value. Otherwise the message says why, in the agent's words when it refused the level: omit `effort` or pass the level it names. |
 | `effort-options-unavailable` | No prompt was sent. Retry the named session once with the complete original `spec`; if it repeats, run `doctor` and report it rather than guessing a value. |
 | `resume-workspace-mismatch` | The session belongs to another folder and nothing ran. Resume it with the `workspace` the message names, or omit `resumeSessionId` to start fresh; when that folder no longer exists, start fresh. |
 | `resume-failed` | The session could not be loaded and nothing was started. Retry, or omit `resumeSessionId` to start fresh. (A session the agent does not have is not this: it starts fresh with a `protocolWarnings` entry.) |
