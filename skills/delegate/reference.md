@@ -32,7 +32,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 | `stopReason` | Present only when the turn did not end normally: a refusal, a cancel, or an output cap. |
 | `sessionId` | Pass as `resumeSessionId` to continue. For a `delegate` run as an MCP task, the task id works too while this server process runs. |
 | `resumed` | `true` only when a resume took. Absent after a fresh session or a resume that fell back; `protocolWarnings` then names the session the agent does not have. |
-| `filesReportedByEditTools` | Files the agent's edit tools reported. Absent when none did, which does not mean nothing changed: shell edits leave no record. The git diff is authoritative. |
+| `filesReportedByEditTools` | Files the agent's edit tools reported. Absent when none did, which does not mean nothing changed: shell edits leave no record. `git status` and the diff are authoritative. |
 | `questions` | The agent's questions when it stopped to ask: `{question, options, multiSelect?}[]`, an option's description after a dash. The turn ended before the work; edits made earlier stay on disk. Answer by resuming with the same `mode` and the answers in `spec`; you are not limited to the options. A question asked in prose is in `result`. |
 | `todoProgress` / `todos` | `agent` mode only: `{total, completed, inProgress, pending}` when the agent tracked todos. `todos` lists the items, `{content, priority, status}`, only when `completed < total`. Both absent is the normal case and means nothing. |
 | `effectiveModel` | The model that ran, only when it differs from `model`, or from `grok-4.7` when `model` was omitted. |

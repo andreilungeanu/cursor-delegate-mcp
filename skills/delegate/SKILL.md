@@ -46,8 +46,8 @@ Parallel runs that write need separate directories; otherwise run them one after
 
 ## After the run
 
-1. Read the git diff after every run, whatever the mode, and run the tests yourself when files
-   changed. `filesReportedByEditTools` misses files written by shell commands.
+1. Read `git status` and the git diff after every run, whatever the mode, and run the tests
+   yourself when files changed. `filesReportedByEditTools` misses files written by shell commands.
 2. `todoProgress` with `completed < total` means unfinished work, and `todos` lists it: resume
    rather than report done. Its absence means nothing.
 3. `effectiveModel` names the model that ran when it is not the one asked for, or not
