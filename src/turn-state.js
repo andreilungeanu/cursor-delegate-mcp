@@ -58,6 +58,9 @@ function freshFields() {
     planHandoff: undefined,
     // What the agent asked through its question tool, which the bridge cannot answer.
     questions: [],
+    // What the agent said before its first question. What follows answers the bridge's reply, which
+    // reads to the agent as a wish to clarify ("What would you like to clarify?", measured).
+    questionLeadIn: undefined,
     // Grok Build's background tasks that have not reported completing, by id, as their command.
     backgroundTasks: new Map(),
     // Paths from each tool call's diff blocks, by call id, until the call fails.
@@ -166,6 +169,8 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
           .map((o) => (typeof o.description === "string" && o.description.trim() ? `${o.label} — ${o.description}` : o.label));
         state.questions.push({ question: q.question, options, ...(q.multiSelect === true ? { multiSelect: true } : {}) });
       }
+      // The question's tool call has usually moved the text before it aside by now.
+      if (state.questions.length && state.questionLeadIn === undefined) state.questionLeadIn = state.text() || state.discardedResult;
     },
 
     recordBackgroundTask(update) {

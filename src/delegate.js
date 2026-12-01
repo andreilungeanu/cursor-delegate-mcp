@@ -589,19 +589,19 @@ export async function runDelegate({
     });
     state.thoughts.end();
     state.messages.end();
+    // A turn that ended on the agent's question hands back what it said before asking, if anything.
+    const asked = state.questions.length > 0;
     // A handed-over plan leads; what the agent said after handing it over follows.
-    let result = [state.planHandoff, state.text()].filter(Boolean).join("\n\n");
+    let result = [state.planHandoff, asked ? state.questionLeadIn : state.text()].filter(Boolean).join("\n\n");
     const finalMessageAvailable = result.length > 0;
     let resultSource = finalMessageAvailable
       ? (state.sawToolCall ? "post-tool" : "tool-free-stream")
       : "none";
     const protocolWarnings = [];
-    // A turn that ended on the agent's question hands back; its closing words are optional.
-    const asked = state.questions.length > 0;
-    if (!finalMessageAvailable && state.discardedResult) {
+    if (!finalMessageAvailable && !asked && state.discardedResult) {
       result = state.discardedResult;
       resultSource = "pre-tool-fallback";
-      if (!asked) protocolWarnings.push(
+      protocolWarnings.push(
         "the agent ran a tool after its last message and never spoke again, so no final message closed the turn."
         + " result carries the last message before that tool call — it may be a preamble rather than the answer."
       );

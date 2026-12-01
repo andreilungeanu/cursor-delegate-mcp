@@ -27,7 +27,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 
 | Field | Meaning |
 | ----- | ------- |
-| `result` | The final agent text: the whole stream for a tool-free turn, otherwise the text after the last tool call. In `plan`, the plan the agent handed over, then anything it said after it; in `ask`, the answer. When the agent stopped to ask, what it said around the question, with no `resultSource`. |
+| `result` | The final agent text: the whole stream for a tool-free turn, otherwise the text after the last tool call. In `plan`, the plan the agent handed over, then anything it said after it; in `ask`, the answer. When the agent stopped to ask, what it said before the question, with no `resultSource`. |
 | `resultSource` | Absent on the happy path. `"pre-tool-fallback"`: no final message closed the turn, so `result` is the last message before the final tool call; read `protocolWarnings` before trusting it. `"none"`: no message, `result` is empty. A refusal is not a `resultSource` caveat: its text is the `result` and `stopReason` is set; judge by the diff. |
 | `stopReason` | Present only when the turn did not end normally: a refusal, a cancel, or an output cap. |
 | `sessionId` | Pass as `resumeSessionId` to continue. For a `delegate` run as an MCP task, the task id works too while this server process runs. |

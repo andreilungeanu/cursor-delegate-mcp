@@ -294,6 +294,7 @@ test("a question the agent asks through _x.ai/ask_user_question is handed back f
     options: [{ id: "readme_only", label: "README only", description: "" }, { id: "both", label: "README and hello.js", description: "" }],
   }];
   const { out, received } = await delegate({ mode: "plan" }, (agent, done) => {
+    agent.update(SID, message("The scope is unclear."));
     agent.update(SID, { sessionUpdate: "tool_call", toolCallId: "t-ask", title: "ask_user_question" });
     ask(agent, 1, "_x.ai/ask_user_question", { sessionId: SID, toolCallId: "t-ask", questions, mode: "plan" }, () => {
       agent.update(SID, { sessionUpdate: "tool_call_update", toolCallId: "t-ask", status: "completed" });
@@ -301,7 +302,7 @@ test("a question the agent asks through _x.ai/ask_user_question is handed back f
       done();
     });
   });
-  assert.equal(out.result, "What would you like to clarify?");
+  assert.equal(out.result, "The scope is unclear.");
   assert.deepEqual(out.questions, [{ question: "Should the README only document the script?", options: ["README only", "README and hello.js"] }]);
   assert.equal(out.protocolWarnings, undefined);
   assert.deepEqual(received.find((f) => f.id === 1 && !f.method).result, { outcome: "chat_about_this", partial_answers: {} });
