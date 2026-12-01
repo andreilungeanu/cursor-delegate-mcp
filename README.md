@@ -40,7 +40,7 @@ Your agent writes the brief, Grok edits the files, and your agent reads the diff
 - 💬 **No stalled runs** — when Grok needs a decision, it ends the turn and returns the question as a normal result. Your agent answers by resuming the same session.
 - 🧵 **Resume, even on another model** — follow up in the same session with `resumeSessionId`; `effectiveModel` tells you when a different model served the turn.
 
-![You and your agent plan and review; the MCP delegate tool hands the brief to cursor-agent (Composer 2.5), which implements and edits your workspace; a clean result comes back with what changed, which files, and the plan, for your agent to review](assets/flow.png)
+![You and your agent plan and review; the MCP delegate tool hands the brief to Grok Build (Grok models), which implements and edits your workspace; a clean result comes back with what changed, which files, and the plan, for your agent to review](assets/flow.png)
 
 ## Features
 
