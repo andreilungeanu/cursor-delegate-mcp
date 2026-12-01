@@ -16,7 +16,7 @@ Grok Delegate is the MCP bridge to **the Grok Build CLI**. From Claude Code, Cha
 
 <br clear="left">
 
-![A terminal recording of Claude Code asking Grok 4.7 through Cursor why a repo prints "today 0": in ask mode Grok finds that commits are bucketed by UTC while the grid uses local dates; Composer 2.5 then builds the fix with a test that fails on the old code, and Claude checks the result, sees all four tests pass, and flags that the new test pins a calendar date](assets/demo.gif)
+![A terminal recording of Claude Code asking Grok 4.7 why a repo prints "today 0": in ask mode Grok finds that commits are bucketed by UTC while the grid uses local dates; Grok then builds the fix with a test that fails on the old code, and Claude checks the result, sees all four tests pass, and flags that the new test would pass on the old code on a machine set to UTC](assets/demo.gif)
 
 ## 🧠 Get a second opinion
 
