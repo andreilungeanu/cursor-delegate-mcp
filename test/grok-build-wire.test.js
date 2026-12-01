@@ -544,3 +544,26 @@ test("a subagent's session updates stay out of the turn, except the files it edi
   assert.deepEqual(out.filesReportedByEditTools, ["sub.txt"]);
   assert.ok(!progress.some((m) => m.includes("SUBAGENT TEXT") || m.includes("Write sub.txt")), JSON.stringify(progress));
 });
+
+test("a session already on the model sends its plain id no second time when the agent takes no settings", async () => {
+  const opened = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL }, configOptions: [modelOption(MODEL)] };
+  const { out, received } = await delegate({}, say("done"), { session: opened, rows: null });
+  assert.equal(out.result, "done");
+  assert.deepEqual(models(received), [`${MODEL}[fast=false]`]);
+  assert.deepEqual(sent(received, "session/set_model"), []);
+});
+
+test("mode agent goes out under its own name to an agent that lists no default mode", async () => {
+  const session = { ...SESSION, modes: { currentModeId: "plan", availableModes: [{ id: "plan", name: "Plan" }, { id: "ask", name: "Ask" }] } };
+  const { received } = await delegate({ mode: "agent" }, say("done"), { session });
+  assert.deepEqual(sent(received, "session/set_mode").map((f) => f.params.modeId), ["agent"]);
+});
+
+test("an effort option that lists no levels fails the run as unavailable, before the prompt", async () => {
+  const levels = { id: "reasoning_effort", name: "Reasoning effort", category: "thought_level", type: "select", currentValue: "medium", options: [] };
+  const opened = { ...SESSION, models: { ...SESSION.models, currentModelId: MODEL }, configOptions: [modelOption(MODEL), levels] };
+  const { error, received } = await delegate({ effort: "high" }, say("done"), { session: opened });
+  assert.equal(error.reason, "effort-options-unavailable");
+  assert.deepEqual(optionsSet(received), []);
+  assert.deepEqual(sent(received, "session/prompt"), []);
+});

@@ -262,6 +262,19 @@ test("runDelegate selects the model in one call when the session opened on a dif
   assert.deepEqual(ids, ["claude-sonnet-5[fast=false]"]);
 });
 
+test("runDelegate selects the model through set_model on an agent without session/set_config_option", async () => {
+  const ids = [];
+  await runDelegate({
+    spec: "task", model: "claude-sonnet-5", workspace: process.cwd(),
+    clientFactory: () => {
+      const client = openedOnFactory("sess-old", "composer-2.5", ["composer-2.5", "claude-sonnet-5"], (id) => ids.push(id))();
+      client.setConfigOption = async () => { throw rpcError(-32601, "Method not found: session/set_config_option"); };
+      return client;
+    },
+  });
+  assert.deepEqual(ids, ["set_model claude-sonnet-5[fast=false]"]);
+});
+
 test("runDelegate selects the model through set_model on an agent without a model option", async () => {
   const ids = [];
   await runDelegate({
