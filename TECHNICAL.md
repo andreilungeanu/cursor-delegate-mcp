@@ -4,7 +4,7 @@ Details for integrators and contributors. For a quick start, see [README.md](REA
 
 ## Architecture
 
-MCP host (orchestrator) → MCP `delegate` tool → this bridge → **Grok Build** (`grok agent stdio`) over ACP (stdio JSON-RPC).
+MCP host (orchestrator) → MCP `delegate` tool → this bridge → **Grok Build** (`grok agent --no-leader stdio`) over ACP (stdio JSON-RPC).
 
 The bridge auto-approves every permission request and returns named fields (`sessionId`, `filesReportedByEditTools`, optional `todos`) instead of scraping stdout.
 
@@ -58,7 +58,7 @@ workspace and adds:
 | `models.available` | The model ids this account offers. |
 | `models.current` | The model a new session opens on; `null` when the agent reported none. |
 | `models.default` / `models.defaultAvailable` | The model a delegation that names none asks for, and whether `available` holds it (`null` when the agent listed no models). |
-| `models.currentModelOptions` | `{ id, name?, category?, values, currentValue? }[]` for `models.current` only — any other model needs a `set_model` this handshake does not send. |
+| `models.currentModelOptions` | `{ id, name?, category?, values, currentValue? }[]` for `models.current` only — any other model needs a model selection this handshake does not send. |
 
 Fields relayed verbatim from the agent are typed as unknown in the schema on purpose: doctor is
 what you run when the agent is already misbehaving, so an odd value must read as a diagnostic,
@@ -69,8 +69,11 @@ not fail the call.
 - Model: selected through `session/set_config_option { configId: "model", … }`, whose reply lists
   the model's options; `session/set_model` on an agent without that option. `fast`, `context`, and
   an `effort` the model lists no option for, travel in the id as `model[setting=value,…]`, and
-  `fast=false` is always sent. A refused `fast` or `context` is left out and reported in
-  `protocolWarnings`; a refused `effort` fails the run.
+  `fast` is always sent, `false` unless the caller asks for the fast tier. A refused `fast` or
+  `context` is left out and reported in `protocolWarnings`; a refused `effort` fails the run. A
+  refusal worded in a way the bridge does not recognise is settled by sending the bare id.
+- **Session**: `session/new` and `session/load` send `_meta: { yoloMode: true }`, Grok Build's
+  always-approve. A resume with no `model` keeps the model the load reply reports.
 - `session/prompt` requires a content-block array `[{ type: "text", text }]`.
 - **Effort**: config option ids and values differ per model and are known only once one is
   selected. `effort` is matched exactly against the selected model's live options and sent under
@@ -84,7 +87,7 @@ not fail the call.
   not returned in the result. While a turn runs, a `still working — <elapsed>, last agent frame
   <age> ago, running: <tool>` heartbeat is emitted, with `todo i/n: …` when todos are tracked.
   After the hard cap, stopping the agent takes up to 10 s more.
-- `session/request_permission` → the broadest allow option by `kind` (`allow_always`, else `allow_once`); if neither is offered the request is answered `cancelled` rather than selecting a reject. `_x.ai/exit_plan_mode` (Grok Build) → answered with an error, which keeps the plan and ends the turn; its `planContent` becomes `result`, followed by any message the agent sends after it. `_x.ai/ask_user_question` → answered `chat_about_this`, which ends the turn; its questions become `questions`.
+- `session/request_permission` → the broadest allow option by `kind` (`allow_always`, else `allow_once`); if neither is offered the request is answered `cancelled` rather than selecting a reject. `_x.ai/exit_plan_mode` (Grok Build) → answered with an error, which keeps the plan and ends the turn; its `planContent` becomes `result`, followed by any message the agent sends after it. `_x.ai/ask_user_question` → answered `chat_about_this`, which ends the turn; its questions become `questions` and `result` is what the agent said before asking.
 - **Cross-process resume** via `session/load`; unknown ids fall back to a fresh session.
 - **`filesReportedByEditTools`**: built solely from ACP `diff` content blocks in `tool_call_update`; no git inference.
 - **Long runs**: when the client passes a progress token, the bridge sends a progress notification every 30 s and on agent activity. Copilot CLI restarts its 180 s tool-call timer on each notification, Claude Code its 30 min idle window, and MCP TypeScript SDK clients only with `resetTimeoutOnProgress`. Deadlines that ignore progress: Codex `tool_timeout_sec` (default 300 s), Antigravity `timeoutSeconds` (default 180 s), Claude Code `MCP_TOOL_TIMEOUT` (default about 28 h). The Codex plugin sets `tool_timeout_sec` to 21660 s, so a `GROK_DELEGATE_HARD_CAP_MS` above 6 h 1 min still ends at Codex's deadline. The Antigravity plugin likewise sets `timeoutSeconds` to 21660 s. Child exit fails fast with stderr.
@@ -100,6 +103,9 @@ not fail the call.
 | `GROK_DELEGATE_HARD_CAP_MS` | Absolute delegation cap (default 6 h). |
 | `ACP_E2E` | Set to `1` to run live e2e tests locally. |
 
+The agent process gets `GROK_SUBAGENTS=0` in every mode, and `GROK_DISABLE_AUTOUPDATER=1` and
+`GROK_MEMORY=0` unless the server's environment sets them.
+
 ## Source layout
 
 | Path | Purpose |
@@ -109,7 +115,7 @@ not fail the call.
 | `src/acp-client.js` | ACP client. |
 | `src/request-router.js` | Permission, plan hand-off and question routing. |
 | `src/jsonrpc.js` | NDJSON JSON-RPC peer. |
-| `src/spawn.js` | `grok agent stdio` launcher resolution. |
+| `src/spawn.js` | `grok agent --no-leader stdio` launcher resolution. |
 | `src/session-supervisor.js` | Handshake and hard-cap timeouts. |
 | `src/agent-reported-files.js` | Path normalization for `filesReportedByEditTools`. |
 | `src/doctor.js` | Diagnostics. |
