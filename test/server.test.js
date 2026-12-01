@@ -647,7 +647,7 @@ test("server advertises instructions, output schemas, and conservative tool anno
     const instructions = client.getInstructions();
     assert.match(instructions, /auto-approved, in every mode/);
     assert.match(instructions, /the CLI narrows ask and plan/);
-    assert.match(instructions, /review the git diff, untracked files included, after every run/);
+    assert.match(instructions, /review git status and the diff after every run/);
     assert.match(instructions, /filesReportedByEditTools/);
     const listed = await client.listTools();
     const tools = Object.fromEntries(listed.tools.map((tool) => [tool.name, tool]));
