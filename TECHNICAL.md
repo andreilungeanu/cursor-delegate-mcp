@@ -57,7 +57,7 @@ workspace and adds:
 | `session` | `{ ok: true, modes }`, or `{ ok: false, error }` — not logged in, or a timeout. `modes` are the ids this agent offers for a new session. |
 | `models.available` | The model ids this account offers. |
 | `models.current` | The model a new session opens on; `null` when the agent reported none. |
-| `models.default` / `models.defaultAvailable` | The model a delegation that names none asks for, and whether `available` holds it (`null` when the agent listed no models). |
+| `models.default` / `models.defaultAvailable` | The model a new session asks for when the delegation names none, and whether `available` holds it (`null` when the agent listed no models). |
 | `models.currentModelOptions` | `{ id, name?, category?, values, currentValue? }[]` for `models.current` only — any other model needs a model selection this handshake does not send. |
 
 Fields relayed verbatim from the agent are typed as unknown in the schema on purpose: doctor is

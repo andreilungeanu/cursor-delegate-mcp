@@ -383,6 +383,13 @@ test("with no model named, a resume keeps the model the session ran on and names
   assert.equal(out.effectiveModel, MODEL);
 });
 
+test("with no model named, a resume whose model the account no longer offers runs grok-4.7 and says so", async () => {
+  const onRetired = { ...SESSION, models: { ...SESSION.models, currentModelId: "grok-4.5" } };
+  const { out, received } = await delegate({ model: undefined, resumeSessionId: SID }, say("done"), { session: onRetired, load: () => workspace });
+  assert.deepEqual(models(received), ["grok-4.7[fast=false]"]);
+  assert.deepEqual(out.protocolWarnings, [`session ${SID} ran on grok-4.5, which this account does not offer, so grok-4.7 ran.`]);
+});
+
 test("a model the account lacks is refused when the caller named it", async () => {
   const grokOnly = { ...SESSION, models: { currentModelId: "grok-4.7", availableModels: [{ modelId: "grok-4.7" }] } };
   const { error, received } = await delegate({ model: MODEL }, say("done"), { session: grokOnly });

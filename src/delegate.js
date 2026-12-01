@@ -538,6 +538,10 @@ export async function runDelegate({
       supervisor.setSessionId(sessionId);
       onSessionReady?.(sessionId, client);
       chosenModel = chooseModel(client, model, !!resumeSessionId && !resumeMissed);
+      const ranOn = client.sessionModels?.currentModelId;
+      if (model === undefined && resumeSessionId && !resumeMissed && typeof ranOn === "string" && ranOn && ranOn !== chosenModel) {
+        settingWarnings.push(`session ${resumeSessionId} ran on ${ranOn}, which this account does not offer, so ${chosenModel} ran.`);
+      }
       // A session serves the model it reports opening on, so a matching id is already selected.
       let selected = client.sessionModels?.currentModelId === chosenModel;
       // The selected model's options as last reported, for effectiveEffort.
