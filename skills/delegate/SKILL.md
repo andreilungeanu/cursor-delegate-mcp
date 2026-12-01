@@ -1,16 +1,16 @@
 ---
 name: delegate
 description: >
-  Ask Cursor for its view or hand it coding work through the cursor-delegate-mcp delegate
-  tool. Use when the user says ask Cursor, Composer or Grok what it thinks, get a second
-  opinion from Cursor, delegate or hand off to Cursor or Composer, plan with Cursor, resume a
-  Cursor session, or diagnose Cursor delegation. Do not shell out to cursor-agent.
+  Ask Grok for its view or hand it coding work through the grok-delegate-mcp delegate
+  tool. Use when the user says ask Grok or Composer what it thinks, get a second opinion
+  from Grok, delegate or hand off to Grok or Composer, plan with Grok, resume a Grok
+  session, or diagnose Grok delegation. Do not shell out to grok.
 license: MIT
 ---
 
-# Delegate to Cursor
+# Delegate to Grok
 
-Call the cursor-delegate-mcp `delegate` tool; never run `cursor-agent` from the shell.
+Call the grok-delegate-mcp `delegate` tool; never run `grok` from the shell.
 
 ## Write the brief
 
@@ -22,7 +22,7 @@ Call the cursor-delegate-mcp `delegate` tool; never run `cursor-agent` from the 
 - **Decisions**: what the user already settled, in their exact words.
 - **Done when**: verifiable acceptance criteria, and the tests to run while it works. For `ask` and
   `plan`, the form and length of the answer.
-- End by asking Cursor to report any criterion it could not meet and any assumption it made.
+- End by asking Grok to report any criterion it could not meet and any assumption it made.
 
 `workspace` is the smallest existing directory that holds the task's files.
 
