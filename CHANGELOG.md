@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-01
+
+### Fixed
+
+- Delegations run on Grok Build 2.0, the CLI `cursor-agent` launches once the Cursor CLI has
+  switched to it. 3.4.0 ended each one with
+  `Invalid params (session/set_config_option JSON-RPC -32602)`.
+- `mode: plan` on Grok Build returns the plan the agent hands over in `_x.ai/exit_plan_mode`.
+- Resuming a session Grok Build no longer has starts a fresh session and says so in
+  `protocolWarnings`.
+
+### Changed
+
+- An agent error carries the reason from `error.data.detail` or a string `error.data`.
+- On Grok Build `fast` and `context` come back in `protocolWarnings` as options the model does
+  not have, `effort` fails before the prompt, and the todo list arrives as `plan.entries`.
+
 ## [3.4.0] - 2026-11-25
 
 ### Added
