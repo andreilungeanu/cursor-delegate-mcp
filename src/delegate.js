@@ -464,7 +464,8 @@ export async function runDelegate({
           `plan entries dropped: ACP requires an array, got ${up.entries === null ? "null" : typeof up.entries}`
         );
         state.recordPlan([]);
-      } else {
+      } else if (mode === "agent") {
+        // In plan and ask the entries are the steps of a plan, not work in progress.
         state.recordPlan(up.entries || []);
       }
     }

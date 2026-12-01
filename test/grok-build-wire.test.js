@@ -567,3 +567,18 @@ test("an effort option that lists no levels fails the run as unavailable, before
   assert.deepEqual(optionsSet(received), []);
   assert.deepEqual(sent(received, "session/prompt"), []);
 });
+
+test("the agent's plan updates raise todo progress in agent mode only", async () => {
+  const progressIn = async (mode) => {
+    const progress = [];
+    await delegate({ mode, onProgress: (m) => progress.push(m), progressThrottleMs: 0 }, (agent, done) => {
+      agent.update(SID, { sessionUpdate: "plan", entries: [{ content: "Step one", status: "in_progress" }, { content: "Step two", status: "pending" }] });
+      agent.update(SID, message("done"));
+      done();
+    });
+    return progress.filter((m) => /^todos? /.test(m));
+  };
+  assert.deepEqual(await progressIn("plan"), []);
+  assert.deepEqual(await progressIn("ask"), []);
+  assert.equal((await progressIn("agent")).length, 1);
+});
