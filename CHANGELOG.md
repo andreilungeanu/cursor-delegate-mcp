@@ -6,6 +6,57 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-01
+
+The plugin moves from the Cursor CLI to Grok Build and takes the name `grok-delegate-mcp`.
+
+### Changed
+
+- The npm package, binary and MCP server are `grok-delegate-mcp`
+  (`io.github.andreilungeanu/grok-delegate-mcp` in the MCP Registry), the Claude Code, Codex and
+  Copilot plugin is `grok-delegate`, the Antigravity plugin is `delegate-to-grok`, and the
+  repository is `andreilungeanu/grok-delegate-mcp`. `cursor-delegate-mcp` on npm ends at 3.5.0.
+- In Claude Code the marketplace's `renames` map carries an installed `cursor-delegate` over to
+  `grok-delegate`; run `/plugin install grok-delegate@<marketplace>` once. Tool names become
+  `mcp__plugin_grok-delegate_grok-delegate__delegate`, `__cancel` and `__doctor`; permission
+  rules written for the old names need rewriting.
+- The environment variables are `GROK_DELEGATE_TRANSCRIPT`, `GROK_DELEGATE_HANDSHAKE_MS` and
+  `GROK_DELEGATE_HARD_CAP_MS`. The `CURSOR_DELEGATE_*` names are no longer read.
+- The default model is `grok-4.7` where the account has it, else the model the session opens on.
+- The bridge launches `grok agent --no-leader stdio` when `grok` is on PATH, else
+  `cursor-agent acp`, with the agent's self-update off.
+- `model` takes the bare id. An id that carries bracketed settings fails with `unknown-model`
+  and the list of models on offer.
+- `effort`, `fast` and `context` are sent as settings of the model. An effort the model
+  refuses fails with `invalid-effort`; a refused `fast` or `context` the caller asked for comes
+  back in `protocolWarnings`.
+- `ask` and `plan` run without subagents.
+- Delegated runs stay out of Grok Build's cross-session memory unless `GROK_MEMORY` is set.
+- A resume the agent opens in another folder than `workspace` fails with
+  `resume-workspace-mismatch` and runs nothing.
+- `doctor` reads login, plan, version and mode names from the Grok Build CLI.
+- `filesReportedByEditTools` leaves out a write the CLI refused.
+- `resultSource` is left out when the turn ended on a question.
+- The steps of a plan stay out of todo progress in `plan` and `ask`.
+- The tool descriptions, skill, README, technical reference, terms and privacy pages describe
+  Grok Build.
+
+### Added
+
+- `questions`: the agent's clarifying questions, with their options, when it stopped to ask.
+  Answer by resuming the session in the same mode.
+- `doctor` reports `usage` (`period`, `usedPercent`, `resetsAt`) from `grok usage`.
+- A warning in `protocolWarnings` names the background tasks that were still running when the
+  turn ended and stopped with the agent.
+
+### Fixed
+
+- A subagent's session updates stay out of the delegation's result and progress.
+- On Windows a file without a PATHEXT extension is not taken for the launcher; elsewhere the
+  launcher must be executable.
+- `doctor` reads the plan only from a usage report the CLI marks ok.
+- A failed launch points at installing Grok Build and `grok login`.
+
 ## [3.5.0] - 2026-12-01
 
 ### Fixed

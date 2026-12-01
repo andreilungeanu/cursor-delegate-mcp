@@ -2,7 +2,7 @@
   "mcpServers": {
     "grok-delegate": {
       "command": "npx",
-      "args": ["-y", "npm:grok-delegate-mcp@3.5.0"],
+      "args": ["-y", "npm:grok-delegate-mcp@4.0.0"],
       "timeoutSeconds": 21660,
       "tools": { "delegate": { "background": "always" } }
     }

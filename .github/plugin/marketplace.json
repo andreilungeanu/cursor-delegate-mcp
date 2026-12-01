@@ -6,13 +6,13 @@
   },
   "metadata": {
     "description": "Plugins that bring the Grok Build CLI into your coding agent's council through MCP.",
-    "version": "3.5.0"
+    "version": "4.0.0"
   },
   "plugins": [
     {
       "name": "grok-delegate",
       "description": "Turn your agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits.",
-      "version": "3.5.0",
+      "version": "4.0.0",
       "source": "./"
     }
   ]

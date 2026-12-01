@@ -1,6 +1,6 @@
 {
   "name": "grok-delegate",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "description": "Turn your agent into a council: ask Grok and Composer for second opinions, then hand them plans and edits.",
   "author": {
     "name": "Andrei Lungeanu",
