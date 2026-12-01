@@ -387,6 +387,20 @@ test("runDelegate stays silent when a refused fast toggle was not asked for", as
   assert.deepEqual(configWarnings(out), []);
 });
 
+test("runDelegate reads Grok Build's wording for an option the model does not have", async () => {
+  const refused = () => { throw rpcError(-32602, "Invalid params: unknown config option: fast"); };
+  const asked = await runDelegate({
+    spec: "task", model: "composer-2.5", fast: true, workspace: process.cwd(),
+    clientFactory: fastToggleFactory({ onSetFast: refused }),
+  });
+  assert.ok(asked.protocolWarnings.some((w) => /composer-2\.5 has no fast option/.test(w)));
+  const unasked = await runDelegate({
+    spec: "task", model: "composer-2.5", fast: false, workspace: process.cwd(),
+    clientFactory: fastToggleFactory({ onSetFast: refused }),
+  });
+  assert.deepEqual(configWarnings(unasked), []);
+});
+
 test("runDelegate propagates a set_config_option failure that is not an unknown option", async () => {
   await assert.rejects(
     runDelegate({

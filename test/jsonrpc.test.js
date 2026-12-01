@@ -118,6 +118,39 @@ test("error response keeps the code and the nested data.message", async () => {
   });
 });
 
+async function rejection(error) {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  let written = "";
+  output.on("data", (c) => { written += c.toString(); });
+  const peer = new JsonRpcPeer(input, output, {});
+  const p = peer.request("session/load", {});
+  input.write(JSON.stringify({ jsonrpc: "2.0", id: lines(written)[0].id, error }) + "\n");
+  return p.then(() => assert.fail("expected a rejection"), (err) => err);
+}
+
+test("error response reads a string data as the reason", async () => {
+  const err = await rejection({ code: -32602, message: "Invalid params", data: "unknown config option: fast" });
+  assert.equal(err.message, "Invalid params: unknown config option: fast");
+  assert.equal(err.code, -32602);
+  assert.equal(err.dataCode, undefined);
+});
+
+test("error response keeps data.detail and data.code", async () => {
+  const err = await rejection({
+    code: -32603, message: "Path not found.",
+    data: { detail: "The system cannot find the path specified. (os error 3)", code: "FS_NOT_FOUND" },
+  });
+  assert.equal(err.message, "Path not found: The system cannot find the path specified. (os error 3)");
+  assert.equal(err.code, -32603);
+  assert.equal(err.dataCode, "FS_NOT_FOUND");
+});
+
+test("error response with no data keeps the message as sent", async () => {
+  const err = await rejection({ code: -32603, message: "Path not found." });
+  assert.equal(err.message, "Path not found.");
+});
+
 test("malformed JSON line is ignored without crashing", async () => {
   const input = new PassThrough();
   const output = new PassThrough();

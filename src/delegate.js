@@ -182,15 +182,15 @@ function assertKnownModel(client, model) {
 }
 
 // Options are not discoverable up front (session/new reports only the default model's; set_model
-// returns nothing), so probe and read the rejection. Measured -32602s: "Unknown model config
-// option: X" means no such knob (report, carry on); "Invalid value for X: Y" propagates.
+// returns nothing), so probe and read the rejection. Measured -32602s: "Unknown [model] config
+// option: X" (Cursor CLI with, Grok Build without) is no such knob; "Invalid value for X: Y" propagates.
 // res echoes the current model's configOptions, the only place the served model id appears.
 async function applyConfig(client, sessionId, configId, value) {
   try {
     const res = await client.setConfigOption(sessionId, configId, value);
     return { unsupported: false, res };
   } catch (err) {
-    if (err?.code !== -32602 || !/unknown model config option/i.test(err?.message || "")) throw err;
+    if (err?.code !== -32602 || !/unknown (?:model )?config option/i.test(err?.message || "")) throw err;
     return { unsupported: true };
   }
 }

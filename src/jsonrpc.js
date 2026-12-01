@@ -70,9 +70,14 @@ export class JsonRpcPeer {
       const p = this.pending.get(key);
       if (p) {
         this.pending.delete(key);
-        // cursor-agent puts the reason in error.data.message; error.message is a bare "Invalid params".
+        // error.message is a bare "Invalid params" or "Path not found."; the reason is in error.data:
+        // an object's message (Cursor CLI) or detail, or the string itself (Grok Build).
         if (msg.error) {
-          p.reject(makeError(undefined, [msg.error.message || "rpc error", msg.error.data?.message].filter(Boolean).join(": "), { code: msg.error.code, method: p.method }));
+          const data = msg.error.data;
+          const detail = typeof data === "string" ? data : data?.message ?? data?.detail;
+          const summary = msg.error.message || "rpc error";
+          const text = typeof detail === "string" && detail ? `${summary.replace(/[.:]\s*$/, "")}: ${detail}` : summary;
+          p.reject(makeError(undefined, text, { code: msg.error.code, method: p.method, dataCode: data?.code }));
         }
         else p.resolve(msg.result);
       }
