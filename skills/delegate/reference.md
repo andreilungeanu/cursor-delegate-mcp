@@ -16,8 +16,9 @@ speculatively. A fast tier or context size that is not on offer is left out with
 `protocolWarnings` entry and the run goes on; an effort that is not on offer fails.
 
 `ask` runs no shell command and writes no file. `plan` refuses the write tool outside plan
-files, while shell commands still run and can change files. Both run without subagents. Every
-session runs with always-approve, and outside the user's cross-session memory.
+files, while shell commands still run and can change files. Both start with subagents off. Every
+session starts with always-approve, and with cross-session memory off unless the server's
+environment sets `GROK_MEMORY`. A `requirements.toml` pin overrides either switch.
 
 `contextFiles` resolve against `workspace` but are not limited to it; paths outside it may
 arrive unreadable on the agent side. Skipped files are reported in `protocolWarnings`.
@@ -27,7 +28,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 | Field | Meaning |
 | ----- | ------- |
 | `result` | The final agent text: the whole stream for a tool-free turn, otherwise the text after the last tool call. In `plan`, the plan the agent handed over, then anything it said after it; in `ask`, the answer. When the agent stopped to ask, its closing words. |
-| `resultSource` | Absent on the happy path. `"pre-tool-fallback"`: no final message closed the turn, so `result` is the last message before the final tool call; read `protocolWarnings` before trusting it. `"none"`: no message, `result` is empty. A refusal is not a `resultSource` caveat: its text is the `result` and `stopReason` is set; judge by the diff. |
+| `resultSource` | Absent on the happy path. `"pre-tool-fallback"`: no final message closed the turn, so `result` is the last message before the final tool call; read `protocolWarnings` before trusting it; beside `questions` there is no warning, and `result` is what the agent said before asking. `"none"`: no message, `result` is empty. A refusal is not a `resultSource` caveat: its text is the `result` and `stopReason` is set; judge by the diff. |
 | `stopReason` | Present only when the turn did not end normally: a refusal, a cancel, or an output cap. |
 | `sessionId` | Pass as `resumeSessionId` to continue. For a `delegate` run as an MCP task, the task id works too while this server process runs. |
 | `resumed` | `true` only when a resume took. Absent after a fresh session or a resume that fell back; `protocolWarnings` says why, which separates a stale id from a typo. |
@@ -36,7 +37,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 | `todoProgress` / `todos` | `agent` mode only: `{total, completed, inProgress, pending}` when the agent tracked todos. `todos` lists the items, `{content, priority, status}`, only when `completed < total`. Both absent is the normal case and means nothing. |
 | `effectiveModel` | The model that ran, only when it differs from `model`, or from `composer-2.5` when `model` was omitted. |
 | `effectiveEffort` | The effort level in force when the prompt went out, as the agent reported or accepted it, keyed by option id: `{"reasoning_effort": "high"}`. Absent when the model lists no effort option and none was set; never read absence as a level. |
-| `usage` | Token counts for this turn: `inputTokens` (cached tokens included), `outputTokens`, `totalTokens`, `cachedReadTokens`, `cacheCreationTokens`, `reasoningTokens`. |
+| `usage` | Token counts for this turn: `inputTokens`, `outputTokens`, `totalTokens`, `cachedReadTokens`, `cacheCreationTokens`, `reasoningTokens`. |
 | `cancelRequested` | A cancel was issued mid-run. Tells a clean finish from one where the agent ignored the cancel. |
 | `protocolWarnings` | Non-fatal diagnostics: dropped or sanitized fields, a failed resume, a fast tier or context size that was not applied, an effort the model reported otherwise, skipped `contextFiles`. Read it whenever present. |
 
@@ -64,7 +65,7 @@ resume had failed, meaning none of that work was in context.
 
 ## Running turns
 
-cursor-agent sends nothing while a shell command runs, so mid-turn silence is normal and is not
+The agent can send nothing while a shell command runs, so mid-turn silence is normal and is not
 timed out. Only the 60 s setup deadline and the 6 h cap apply.
 
 `cancel` is advisory and the agent may finish the turn. The session stays cancellable, so call
