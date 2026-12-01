@@ -39,7 +39,7 @@ arrive unreadable on the agent side. Skipped files are reported in `protocolWarn
 | `effectiveEffort` | The effort level in force when the prompt went out, as the agent reported or accepted it, keyed by option id: `{"reasoning_effort": "high"}`. Absent when the model lists no effort option and none was set; never read absence as a level. |
 | `usage` | Token counts for this turn: `inputTokens`, `outputTokens`, `totalTokens`, `cachedReadTokens`, `cacheCreationTokens`, `reasoningTokens`. |
 | `cancelRequested` | A cancel was issued mid-run. Tells a clean finish from one where the agent ignored the cancel. |
-| `protocolWarnings` | Non-fatal diagnostics: dropped or sanitized fields, a failed resume, a fast tier or context size that was not applied, an effort the model reported otherwise, skipped `contextFiles`. Read it whenever present. |
+| `protocolWarnings` | Non-fatal diagnostics: dropped or sanitized fields, a failed resume, a fast tier or context size that was not applied, an effort the model reported otherwise, skipped `contextFiles`, background tasks stopped with the agent at the end of the turn, an agent stop the bridge could not confirm. Read it whenever present. |
 
 ## Failures
 
