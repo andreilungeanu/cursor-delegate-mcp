@@ -62,7 +62,7 @@ Each plugin works on its own, and they are built to work together. Install the o
 
 > Ask Gemini Neon, Codex Sol and Grok 4.7 how they would restructure the auth module, then tell me where they agree.
 
-![A terminal recording of Claude Code asking Gemini Neon, Codex Sol and Grok 4.7 why a repo prints "today 0": three delegate calls run as background tasks, the answers come back, and Claude lists where the models agree and where they differ; Codex then builds the chosen fix on the same thread, and Claude confirms the new test fails on the old code and all four tests pass](assets/council.gif)
+![A terminal recording of Claude Code asking Gemini Neon, Codex Sol 6.2 and Grok 4.7 why a repo prints "today 0": three delegate calls run as background tasks, the answers come back one by one, and Claude lists where the models agree and where they differ; Grok then builds the fix in the same session, and Claude confirms the new test fails on the old code and all four tests pass](assets/council.gif)
 
 - [Codex Delegate](https://github.com/andreilungeanu/codex-delegate-mcp) — the OpenAI Codex CLI: GPT-6.2 Sol, GPT-6.2 Astra and the other Codex models
 - **Grok Delegate** (this one) — the Grok Build CLI: Grok 4.7, Composer 2.5
