@@ -320,7 +320,7 @@ export async function runDelegate({
   };
 
   const make = clientFactory || ((opts) => new AcpClient(opts));
-  const client = make({ mode, onCreatePlan: state.recordCreatePlan, onTodos: state.recordTodos });
+  const client = make({ mode, onCreatePlan: state.recordCreatePlan, onTodos: state.recordTodos, onPlanHandoff: state.recordPlanHandoff });
   const supervisor = new SessionSupervisor(client, { handshakeMs: shakeMs, hardCapMs: capMs });
   const onAbort = () => supervisor.abort();
   signal?.addEventListener("abort", onAbort, { once: true });
@@ -511,7 +511,8 @@ export async function runDelegate({
     });
     state.thoughts.end();
     state.messages.end();
-    let result = state.text();
+    // A handed-over plan leads; what the agent said after handing it over follows.
+    let result = [state.planHandoff, state.text()].filter(Boolean).join("\n\n");
     const finalMessageAvailable = result.length > 0;
     let resultSource = finalMessageAvailable
       ? (state.sawToolCall ? "post-tool" : "tool-free-stream")

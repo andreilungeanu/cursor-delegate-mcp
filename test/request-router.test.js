@@ -2,13 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequestRouter } from "../src/request-router.js";
 
-function harness({ onCreatePlan, onTodos, mode } = {}) {
+function harness({ onCreatePlan, onTodos, onPlanHandoff, mode } = {}) {
   const responses = []; const logs = [];
   const router = createRequestRouter({
     respond: (id, result) => responses.push({ id, result }),
     respondError: (id, code, message) => responses.push({ id, error: { code, message } }),
     onCreatePlan,
     onTodos,
+    onPlanHandoff,
     mode,
     log: (e) => logs.push(e),
   });
@@ -169,4 +170,14 @@ test("request_permission with only reject options answers cancelled, never selec
     ],
   });
   assert.deepEqual(responses[0], { id: 14, result: { outcome: { outcome: "cancelled" } } });
+});
+
+test("exit_plan_mode hands the plan to onPlanHandoff and is refused", async () => {
+  const seen = [];
+  const { router, responses } = harness({ onPlanHandoff: (content) => seen.push(content), mode: "plan" });
+  await router(0, "_x.ai/exit_plan_mode", { sessionId: "s", toolCallId: "t", planContent: "# Plan" });
+  assert.deepEqual(seen, ["# Plan"]);
+  assert.equal(responses.length, 1);
+  assert.equal(responses[0].id, 0);
+  assert.equal(responses[0].error.code, -32601);
 });

@@ -37,10 +37,11 @@ export class AcpClient extends EventEmitter {
    *   mode?: string,
    *   onCreatePlan?: (body: any) => void,
    *   onTodos?: (body: any) => void,
+   *   onPlanHandoff?: (planContent: any) => void,
    *   registry?: import("./proc.js").ChildRegistry,
    * }} [opts]
    */
-  constructor({ spawnSpec, mode, onCreatePlan, onTodos, registry = children } = {}) {
+  constructor({ spawnSpec, mode, onCreatePlan, onTodos, onPlanHandoff, registry = children } = {}) {
     super();
     this.spawnSpec = spawnSpec || resolveAcpSpawn();
     this.registry = registry;
@@ -49,6 +50,7 @@ export class AcpClient extends EventEmitter {
     this.mode = mode;
     this.onCreatePlan = onCreatePlan;
     this.onTodos = onTodos;
+    this.onPlanHandoff = onPlanHandoff;
     // The stderr tail an exit error quotes; not counted as activity.
     this.stderrBuffer = "";
     /** @type {Promise<boolean> | null} */
@@ -113,6 +115,7 @@ export class AcpClient extends EventEmitter {
       respondError: (id, c, m) => this.peer.respondError(id, c, m),
       onCreatePlan: this.onCreatePlan,
       onTodos: this.onTodos,
+      onPlanHandoff: this.onPlanHandoff,
       mode: this.mode,
       log: (e) => this.emit("ack", e),
     });

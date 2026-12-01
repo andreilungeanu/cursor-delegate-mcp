@@ -55,6 +55,8 @@ function freshFields() {
     planEntries: [],
     planOverview: undefined,
     planDetail: undefined,
+    // The plan Grok Build sends with its request to leave plan mode, in place of prose.
+    planHandoff: undefined,
     // merge:false replaces the list, merge:true upserts by id; entries arrive complete.
     todos: new Map(),
     sawTodoFrame: false,
@@ -157,6 +159,10 @@ export function makeTurnState({ onProgress, progressThrottleMs = 2000 } = {}) {
       }
       const label = state.todoLabel();
       if (label) { try { onProgress?.(label.slice(0, 200)); } catch {} }
+    },
+
+    recordPlanHandoff(planContent) {
+      if (typeof planContent === "string" && planContent.trim()) state.planHandoff = planContent;
     },
 
     recordCreatePlan(body) {
